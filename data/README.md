@@ -1,6 +1,6 @@
 # Derived data map
 
-Files at the top level are CSV. They support the original docking, calibration and single-trajectory summaries. The two audit subdirectories add the reproducibility data introduced with preprint version 2. Raw trajectories are not included.
+Files at the top level are CSV. They support the original docking, calibration and single-trajectory summaries. The two audit subdirectories add the reproducibility data introduced with version 2. Raw trajectories are not included.
 
 ## Reproducibility audit data
 

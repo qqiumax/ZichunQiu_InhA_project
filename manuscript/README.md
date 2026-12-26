@@ -2,7 +2,7 @@
 
 Title. Docking enrichment without reproducible candidates. An audit of calibrated virtual screening and MM/GBSA for *Mycobacterium tuberculosis* InhA.
 
-`main.pdf` is the compiled 25-page preprint draft. `main.tex` is the self-contained LaTeX source. The bibliography is `refs.bib`, and the compiled bibliography is `main.bbl`.
+`main.pdf` is the compiled 25-page manuscript. `main.tex` is the self-contained LaTeX source. The bibliography is `refs.bib`, and the compiled bibliography is `main.bbl`.
 
 The manuscript was compiled with pdfLaTeX and BibTeX using TeX Live 2026. To rebuild it from this directory:
 

@@ -1,6 +1,6 @@
 # Reproducibility audit code
 
-This directory adds the calibration-resampling, independent-seed MD and pose-diagnostics scripts used for preprint version 2.
+This directory adds the calibration-resampling, independent-seed MD and pose-diagnostics scripts used for version 2.
 
 ## Portable figure builders
 

@@ -1,11 +1,11 @@
 # Docking enrichment without reproducible candidates
 
-This repository accompanies the rewritten preprint:
+This repository accompanies the manuscript:
 
 > **Docking enrichment without reproducible candidates. An audit of calibrated virtual screening and MM/GBSA for *Mycobacterium tuberculosis* InhA**
 > Zichun Qiu, Shanghai Starriver Bilingual School
 
-The compiled draft is in [`manuscript/main.pdf`](manuscript/main.pdf). It has not yet been posted to a preprint server. The earlier Figshare version is superseded by this rewrite.
+The compiled manuscript is in [`manuscript/main.pdf`](manuscript/main.pdf). It is prepared for submission to ChemRxiv.
 
 ## What the study asks
 
@@ -21,7 +21,7 @@ Docking can enrich known binders on average. That does not mean a specific appro
 
 ## What changed from the November 2026 repository version
 
-The earlier README described the first single-trajectory analysis and reported a large resolved gap between entrectinib and the decoy. That interpretation is superseded. The rewritten manuscript keeps the original docking enrichment results, adds the decoy-resampling audit, reports all independent MD trajectories and moves the original single-trajectory controls to a descriptive appendix.
+The first single-trajectory analysis reported a large resolved gap between entrectinib and the decoy. That interpretation is superseded. The rewritten manuscript keeps the original docking enrichment results, adds the decoy-resampling audit, reports all independent MD trajectories and moves the original single-trajectory controls to a descriptive appendix.
 
 The contact definition is also corrected. The archived binding-mode code counts all ligand and residue atoms, including hydrogens. The new primary counts follow that all-atom definition, and a strict heavy-atom-only count is reported as a sensitivity analysis. Two intermediate contact counts were wrong and are now corrected. Entrectinib seed 44 has 4/5 persistent contacts, not 5/5. Decoy seed 43 has 2/5, not 3/5.
 
@@ -29,7 +29,7 @@ The contact definition is also corrected. The archived binding-mode code counts 
 
 | Path | Contents |
 |---|---|
-| `manuscript/` | Rewritten preprint PDF, LaTeX source, bibliography, vector figures and audit appendix |
+| `manuscript/` | Manuscript PDF, LaTeX source, bibliography, vector figures and audit appendix |
 | `data/` | Original docking, calibration and MD summary tables |
 | `data/calibration_robustness/` | Derived tables for the 1,000-split threshold audit |
 | `data/md_diagnostics/` | Per-seed energy summaries, block means, running estimates, autocorrelation diagnostics and pose summaries |
@@ -56,7 +56,7 @@ These commands write to `code/reproducibility/generated_*`. Generated files are 
 
 ## Data and code availability
 
-The rewritten manuscript is in this repository. The earlier Figshare preprint is at https://doi.org/10.6084/m9.figshare.35048476 and was released under CC BY 4.0. Raw trajectories remain available from the corresponding author on reasonable request.
+The manuscript and reproducibility package are in this repository. Raw trajectories remain available from the corresponding author on reasonable request.
 
 ## License
 
@@ -69,6 +69,6 @@ Code is released under the MIT License (`LICENSE`). Author-created data, figures
   author = {Qiu, Zichun},
   title  = {Docking enrichment without reproducible candidates. An audit of calibrated virtual screening and MM/GBSA for Mycobacterium tuberculosis InhA},
   year   = {2026},
-  note   = {Preprint draft and reproducibility package; https://github.com/qqiumax/ZichunQiu_InhA_project}
+  note   = {Manuscript and reproducibility package; https://github.com/qqiumax/ZichunQiu_InhA_project}
 }
 ```
