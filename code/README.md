@@ -25,3 +25,7 @@
 The scripts assume the original project directory layout. Paths to MD
 trajectories can be replaced with local paths; the derived tables in
 `../data/` allow the figure and validation scripts to run without trajectories.
+
+## Reproducibility audit added for preprint version 2
+
+`reproducibility/` contains the decoy-resampling, independent-seed convergence and pose-diagnostics scripts. Three portable builders read the packaged derived tables and regenerate the new audit figures. `reproducibility/README.md` lists each input and output. `run_diagnostics.py` and `run_calibration_robustness.py` are archival scripts from the author's workstation and retain absolute paths.

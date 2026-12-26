@@ -1,0 +1,11 @@
+repo_file,original_workstation_path,sha256
+entrectinib_s42_dense.csv,D:\scratch\mmgbsa_entrectinib_s2\mmgbsa_terms.csv,5edd8b6d8c4e0ace757df13a5ab40f8f275a60de8e454fe1d34abd8d4fb85987
+entrectinib_s43.csv,D:\scratch\protein-drug\md\archive\replicates-2026-11-22\analysis\mmgbsa_seed43\mmgbsa_terms.csv,007a860d24a89d34e1a5fce1dd6bfca2cdd29fe543bbe5202f31fb83a7c7f585
+entrectinib_s44.csv,D:\scratch\protein-drug\md\archive\replicates-2026-11-22\analysis\mmgbsa_seed44\mmgbsa_terms.csv,c8f30835b37d329b1bec1eb17e94e90521e22de6aecd31082e84609f666923f5
+entrectinib_s45.csv,D:\scratch\protein-drug\md\archive\replicates-2026-11-22\analysis\mmgbsa_seed45\mmgbsa_terms.csv,33ff5f0c72fc505eecabd7a031c9b660ee72d968f5f0cb3d167a59ff00156a35
+entrectinib_s46.csv,D:\scratch\protein-drug\md\archive\replicates-2026-11-22\analysis\mmgbsa_seed46\mmgbsa_terms.csv,ed1e777cc749c18f47c8226210de25a3cfa828af4a8a23c3f3489da9b8a03976
+entrectinib_s47.csv,D:\scratch\protein-drug\md\archive\replicates-2026-11-22\analysis\mmgbsa_seed47\mmgbsa_terms.csv,d3da3310be2afe0ac9785d4a0a3f8e58a0680fd932456f572cfafb9eadf67a25
+decoy_s42.csv,D:\scratch\mmgbsa_decoy_final\mmgbsa_terms.csv,5abe8b182aae6a2f1021a4553cbd120fb779b249f48c6c05e3b7c0095d4b9b80
+decoy_s43.csv,D:\scratch\protein-drug\md\archive\replicates-2026-11-22\analysis\mmgbsa_decoy_seed43\mmgbsa_terms.csv,68d2e494b25af27b0133b0e368ad712181f229a15e8d2120fc0e8243440e1593
+decoy_s44.csv,D:\scratch\protein-drug\md\archive\replicates-2026-11-22\analysis\mmgbsa_decoy_seed44\mmgbsa_terms.csv,3351a4ee66423f605c47753d7b48f9f209314034cb36023e8d2c54fed5794195
+seed42_extended_sparse.csv,D:\scratch\mmgbsa_entrectinib_5_20\mmgbsa_terms.csv,83c92278b032c0555e8601cad38426c5a5ca48e28c896ddbd6a5308921f86485

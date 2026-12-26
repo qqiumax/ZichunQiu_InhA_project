@@ -1,101 +1,74 @@
-# Calibrated computational triage of approved drugs against Mtb InhA
+# Docking enrichment without reproducible candidates
 
-This repository accompanies the manuscript:
+This repository accompanies the rewritten preprint:
 
-> **Calibrated computational triage of approved drugs against *Mycobacterium
-> tuberculosis* InhA: docking, dynamics, and the limits of binding inference**
+> **Docking enrichment without reproducible candidates. An audit of calibrated virtual screening and MM/GBSA for *Mycobacterium tuberculosis* InhA**
 > Zichun Qiu, Shanghai Starriver Bilingual School
 
-The study asks whether a decoy-calibrated docking protocol can rank approved
-drugs against InhA, and what MD and end-point free energy add to that ranking.
-It is a computational prioritization study, not an inhibition or antibacterial
-claim.
+The compiled draft is in [`manuscript/main.pdf`](manuscript/main.pdf). It has not yet been posted to a preprint server. The earlier Figshare version is superseded by this rewrite.
 
-## What is included
+## What the study asks
 
-| Directory | Contents |
+Docking can enrich known binders on average. That does not mean a specific approved drug keeps its rank when the calibration changes or that a single MD trajectory gives a reproducible energy. This repository separates those claims for one calibrated AutoDock Vina screen against InhA.
+
+## Main findings
+
+- **The average docking signal is modest and repeatable.** AUC was 0.684 on 4DRE, 0.713 on 4DTI and 0.724 on 4U0J. Across 1,000 random 80/20 decoy splits, the median AUC on held-out decoys was 0.688 with a 95% interval of 0.631–0.748.
+- **The individual candidate bands are not reproducible.** No approved molecule met the rule for a stable top-band member. The two original top entries each appeared in only 48.6% of splits. Moving the cutoff changed the list from 0 to 568 molecules. Calibrated cutoffs did not beat raw scores at matched list size.
+- **Entrectinib is a boundary case for the post-docking audit, not a lead.** The original single-trajectory MM/GBSA+IE gap of 25.8 kcal/mol did not reproduce. Five new entrectinib trajectories gave mean −36.66 kcal/mol, SD 6.91 and range −44.36 to −27.73. Three decoy trajectories gave mean −26.92 and SD 8.13. The Welch 95% interval for the difference was −25.76 to +6.27.
+- **All runs are reported.** Some trajectories drifted within the analysis window. Some stable-looking trajectories still disagreed. The drifting runs were kept because removing them after inspection would bias the estimate.
+- **No experimental inhibition data are included.** Nothing in this repository shows that entrectinib or another approved drug inhibits InhA.
+
+## What changed from the November 2026 repository version
+
+The earlier README described the first single-trajectory analysis and reported a large resolved gap between entrectinib and the decoy. That interpretation is superseded. The rewritten manuscript keeps the original docking enrichment results, adds the decoy-resampling audit, reports all independent MD trajectories and moves the original single-trajectory controls to a descriptive appendix.
+
+The contact definition is also corrected. The archived binding-mode code counts all ligand and residue atoms, including hydrogens. The new primary counts follow that all-atom definition, and a strict heavy-atom-only count is reported as a sensitivity analysis. Two intermediate contact counts were wrong and are now corrected. Entrectinib seed 44 has 4/5 persistent contacts, not 5/5. Decoy seed 43 has 2/5, not 3/5.
+
+## Repository map
+
+| Path | Contents |
 |---|---|
-| `data/` | Derived tables: docking scores, enrichment metrics, tier/band assignments, contact occupancies, RMSD, MM/GBSA terms, bootstrap intervals |
-| `code/` | Analysis and figure scripts used for the manuscript |
-| `structures/` | Public PDB structures and the 5JFO protein file used for the orthogonal control |
-| `environment/` | Python/RDKit/OpenMM environment notes and pinned versions |
-| `docs/` | Reproducibility notes, trajectory manifest, validation report |
-| `MANIFEST.csv` | SHA-256 checksums for packaged files |
+| `manuscript/` | Rewritten preprint PDF, LaTeX source, bibliography, vector figures and audit appendix |
+| `data/` | Original docking, calibration and MD summary tables |
+| `data/calibration_robustness/` | Derived tables for the 1,000-split threshold audit |
+| `data/md_diagnostics/` | Per-seed energy summaries, block means, running estimates, autocorrelation diagnostics and pose summaries |
+| `code/` | Original docking and MD analysis scripts |
+| `code/reproducibility/` | Calibration-resampling, convergence and pose diagnostic scripts, plus portable figure builders |
+| `docs/` | Validation notes, data sources and the full MD convergence report |
+| `structures/` | Public PDB structures used for docking |
+| `environment/` | Software notes and requirements |
+| `MANIFEST.csv` | SHA-256 checksums for the release files |
 
-## What is not included
+## Run the packaged analyses
 
-Raw MD trajectories are **not** stored here: the seven production trajectories
-total about 1.9 GB. Their paths, frame counts, lengths, and sizes are listed in
-`docs/trajectory_manifest.csv`; they are available from the corresponding
-author on reasonable request.
-
-Public raw inputs (full ChEMBL JSON pages, TDC tox21 download, all candidate
-PDB files) are not duplicated here. Accessions and retrieval routes are listed
-in `docs/data_sources.md`.
-
-## Quick start
-
-The manuscript uses two Python environments:
-
-- **Main analysis** (Python 3.12.10): RDKit, meeko, pandas, numpy, scipy,
-  matplotlib.
-- **MD/MM-GBSA** (`D:\scratch\mdenv` in the original project): OpenMM 8.6.1,
-  OpenFF Sage 2.2.0, openmmforcefields 0.15.1, ParmEd, mdtraj 1.11.2,
-  MDAnalysis 2.11.0.
-
-Docking also requires the AutoDock Vina 1.2.7 executable and Open Babel 3.1.0.
-See `environment/README.md` for the exact versions.
-
-To regenerate the manuscript figures from the packaged derived tables:
+Two MD audit figures and the audit appendix table can be rebuilt from the packaged derived tables without trajectories:
 
 ```bash
-python code/make_publication_figures.py
-python code/make_md_unified_figures.py
-python code/make_validation_figure.py
+python code/reproducibility/make_figures.py
+python code/reproducibility/make_threshold_audit_figure.py
+python code/reproducibility/make_candidate_table.py
 ```
 
-To recompute the tier/LE validation from the packaged docking tables:
+These commands write to `code/reproducibility/generated_*`. Generated files are not tracked.
 
-```bash
-python code/tier_and_property_validation.py
-```
-
-The MD/MM-GBSA scripts require the trajectories, which are not in this
-repository; `docs/trajectory_manifest.csv` gives the expected directory names
-and file lengths.
-
-## Key results
-
-- Enrichment: AUC 0.684 (4DRE), 0.713 (4DTI), 0.724 (4U0J); EF5 1.59, 1.65,
-  1.41; permutation *p* = 0.001.
-- Top descriptive band: prednisolone tebutate and entrectinib.
-- Entrectinib/4DRE: 197 ns stored trajectory; 5/5 key contacts over 5–20 ns;
-  effective MM-GBSA −43.5 kcal/mol versus −17.7 for the decoy.
-- Validation: GSK625 (2 nM) reached no band; NITD-916 reached only the lower
-  band; scaffold-held-out top-band recovery was 2.4%. The top band is therefore
-  a prioritization, not a validated binder classifier.
+`run_diagnostics.py` and `run_calibration_robustness.py` are the archival analysis scripts from the author's workstation. They use absolute Windows paths and require the original per-frame tables or raw trajectories. The derived outputs needed to inspect the results are already included under `data/`. Raw MD trajectories and checkpoints are not stored here because they are several gigabytes. They are available from the corresponding author on reasonable request.
 
 ## Data and code availability
 
-Derived data and code are released with the manuscript. The repository DOI is
-https://github.com/qqiumax/ZichunQiu_InhA_project. Raw MD trajectories are available from the
-corresponding author on reasonable request.
+The rewritten manuscript is in this repository. The earlier Figshare preprint is at https://doi.org/10.6084/m9.figshare.35048476 and was released under CC BY 4.0. Raw trajectories remain available from the corresponding author on reasonable request.
 
 ## License
 
-Code is released under the MIT License (`LICENSE`). Author-created data,
-figures, and documentation are released under CC BY 4.0 (`LICENSE-DATA`).
-Third-party PDB and ChEMBL material remains subject to its own terms.
+Code is released under the MIT License (`LICENSE`). Author-created data, figures and documentation are released under CC BY 4.0 (`LICENSE-DATA`). Third-party PDB and ChEMBL material remains subject to its own terms.
 
 ## Citation
 
 ```bibtex
-@article{Qiu2026InhA,
-  author  = {Qiu, Zichun},
-  title   = {Calibrated computational triage of approved drugs against
-             Mycobacterium tuberculosis InhA: docking, dynamics, and the
-             limits of binding inference},
-  year    = {2026},
-  note    = {Manuscript; https://github.com/qqiumax/ZichunQiu_InhA_project}
+@misc{Qiu2026InhAaudit,
+  author = {Qiu, Zichun},
+  title  = {Docking enrichment without reproducible candidates. An audit of calibrated virtual screening and MM/GBSA for Mycobacterium tuberculosis InhA},
+  year   = {2026},
+  note   = {Preprint draft and reproducibility package; https://github.com/qqiumax/ZichunQiu_InhA_project}
 }
 ```

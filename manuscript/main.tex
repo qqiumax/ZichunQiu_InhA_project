@@ -1,0 +1,1312 @@
+% =====================================================================
+% Preprint v2 -- reproducibility audit of InhA computational triage
+% Rewritten in the author's voice on 2026-12-26.
+% The earlier journal draft is preserved at ../main.tex.
+% =====================================================================
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{textcomp}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{natbib}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{etoolbox}
+\usepackage{array}
+\usepackage{placeins}
+\AtBeginEnvironment{thebibliography}{\raggedright}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setstretch{1.06}
+\setlength{\emergencystretch}{2em}
+\newcommand{\kcalmol}{kcal\,mol$^{-1}$}
+\hypersetup{hidelinks}
+
+\title{\bfseries Docking enrichment without reproducible candidates. An audit
+of calibrated virtual screening and MM/GBSA for
+\emph{Mycobacterium tuberculosis} InhA}
+\author{Zichun Qiu\\
+Shanghai Starriver Bilingual School\\
+\small Correspondence. \href{mailto:maxqqqq@hotmail.com}{maxqqqq@hotmail.com}\\
+\small ORCID \href{https://orcid.org/0009-0006-9571-9641}{0009-0006-9571-9641}}
+\date{26 December 2026\\[0.35em]\small Preprint. Not peer reviewed.}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Docking is often the first step in computational drug repurposing against
+\emph{Mycobacterium tuberculosis} InhA. A good score can make an approved
+drug look like a lead, but that claim needs two separate checks. Docking
+should rank known binders above decoys on average, and a specific candidate
+should keep its place when the calibration changes and when the follow-up MD
+is repeated. We tested both checks.
+
+We calibrated AutoDock Vina on 337 ChEMBL actives and 337 property-matched
+decoys, and then scored 2,147 approved small molecules against wild-type InhA
+with NADH (4DRE) and the S94A variant (4DTI). The average docking signal was
+modest and repeatable, with AUCs of 0.684, 0.713 and 0.724 on 4DRE, 4DTI and
+the NAD$^+$-bound structure 4U0J. Across 1,000 random 80/20 resamplings of
+the decoys, the median AUC on held-out decoys was 0.688 (95\% interval
+0.631--0.748).
+
+The candidate list did not show the same stability because no approved
+molecule met the rule for a stable top-band member. The two original top-band
+entries each appeared in only 49\% of the resamplings, and changing the cutoff
+changed the list from 0 to 568 molecules. At the same list size, the
+calibrated cutoffs also failed to beat raw Vina ranking. We therefore used
+entrectinib only as a boundary case for the MD and MM/GBSA audit, not as a
+lead.
+
+One initial entrectinib trajectory and one decoy trajectory differed by
+25.8~\kcalmol{} in an effective MM/GBSA estimate with an interaction-entropy
+correction (MM/GBSA+IE). Five new 20~ns entrectinib trajectories changed that
+picture, giving a mean $\Delta G_{\mathrm{eff}}$ of $-36.66$~\kcalmol{} with
+SD 6.91 and range $-44.36$ to $-27.73$. Three decoy trajectories gave mean
+$-26.92$~\kcalmol{} and SD 8.13. The difference between the groups was
+$-9.74$~\kcalmol{} with a Welch 95\% CI of $-25.76$ to $+6.27$. Some runs
+were still drifting, and some runs that looked stable late still disagreed.
+Taken together, the data show a modest average docking signal that repeated
+across decoy resamplings, but no reproducible approved-drug shortlist and no
+reproducible single-trajectory energy ranking. No experimental inhibition
+data were generated.
+\end{abstract}
+
+\noindent\textbf{Keywords} \emph{Mycobacterium tuberculosis}, InhA, drug
+repurposing, molecular docking, MM/GBSA, reproducibility
+
+\section{Introduction}
+\label{sec:intro}
+
+\emph{Mycobacterium tuberculosis} still causes more deaths than any other
+single infectious agent, and drug resistance makes first-line treatment
+harder. Isoniazid is a core first-line drug, but it is a prodrug that KatG
+must activate before it can inhibit InhA
+\citep{Banerjee_1994,Vilcheze_2019}. InhA is an NADH-dependent
+enoyl-acyl carrier protein reductase in the mycolic acid pathway. Loss of
+KatG is a common route to isoniazid resistance, so a molecule that inhibits
+InhA directly could avoid this resistance route.
+
+Direct inhibition of InhA is chemically possible, and several inhibitor
+series reach nanomolar potency. Structural studies have found more than one
+binding mode and several resistance mutations
+\citep{Gulten_2016,MartinezHoyos_2016,McNeil_2017,Rizet_2025}. Finding a
+reproducible computational shortlist of approved drugs is a different problem.
+Approved drugs are attractive because they already have safety and
+pharmacokinetic data \citep{Pushpakom_2018}. A common workflow ranks a large
+library by docking and sends the top molecules to MD, often followed by an
+MM/GBSA estimate. Each step answers a narrower question than it seems.
+Docking asks whether a score tends to put known actives above a background
+set, but it does not measure affinity. A stable MD pose only shows that the
+ligand stayed in the pocket, not that the ligand binds. MM/GBSA gives a
+model-dependent estimate that is neither an experimental $\Delta G$ nor an
+inhibition constant.
+
+These limits are well known. Decoy choice can change apparent docking
+enrichment, and poorly matched decoys can inflate it
+\citep{Xia_2015,Stein_2021}. MM/GBSA uses crude approximations, and its
+accuracy changes a lot between systems \citep{Genheden_2015}. Classical MD
+is also sensitive to initial conditions, so reliable binding free-energy
+predictions need ensembles rather than one trajectory \citep{Wan_2020}.
+These points matter because a repurposing paper usually makes two different
+claims at once. One claim is about the average. Does the protocol enrich
+known actives over many comparisons? The other claim is about one molecule.
+Does this approved drug keep a high priority, and does it keep the same
+estimated energy when the simulation is repeated? The average can be tested
+with a retrospective benchmark, while the claim about one molecule needs a
+stability analysis.
+
+In this paper, we ask how far each claim goes for one calibrated Vina screen
+against InhA. We first tested whether the protocol enriched known actives over
+property-matched decoys. We then screened approved drugs and asked whether
+their priority bands survived positive controls, scaffold holdout, score-bias
+checks and repeated decoy resampling. That audit failed at the level of the
+individual candidate, so we did not treat the result as a lead list. We used
+entrectinib, one of the two boundary entries, only as a case to ask what MD
+and MM/GBSA add. Finally, we repeated the MD with independent seeds and
+measured both drift within each run and disagreement between runs. The answer
+is narrow because the average docking signal is real but modest, while the
+candidate-level and energetic claims do not survive replication. None of the
+work here validates an approved drug as an InhA inhibitor.
+
+\section{Background and prior work}
+\label{sec:background}
+
+\subsection{Why InhA is a validated but difficult target}
+\label{sec:bg-inha}
+
+The structural biology of InhA is well studied, and the enzyme binds NADH and
+a long-chain enoyl-ACP substrate in a pocket lined by a mobile
+substrate-binding loop. The loop becomes ordered when substrate binds, and
+the cofactor is part of the site \citep{Rizet_2025}. Direct inhibitors include
+triclosan analogues and arylamines \citep{Verma_2019}, while pyrrolidine
+carboxamides have been designed with oral exposure in mind
+\citep{Kouassi_2015}. GSK693 is a potent inhibitor with in vivo activity in a
+mouse model \citep{MartinezHoyos_2016}. GSK625 is a nanomolar inhibitor whose
+co-crystal with InhA and NAD$^+$ is PDB 5JFO \citep{Gulten_2016}, and
+NITD-916 is a 4-hydroxy-2-pyridone with mapped resistance mechanisms
+\citep{McNeil_2017}. These studies show that direct inhibition is possible,
+but they also show that potent compounds are usually not approved drugs and
+that many co-crystals use NAD$^+$ or a particular receptor conformation. Our
+primary screen uses the NADH-bound wild-type structure 4DRE and the S94A
+structure 4DTI. Neither has a co-crystallised nanomolar drug. We can
+cross-dock GSK625 into 4DRE as a control, but that pose is predicted and
+cannot serve as a co-crystal reference.
+
+\subsection{Docking enrichment and end-point energies are different tests}
+\label{sec:bg-docking}
+
+AutoDock Vina is fast and widely used \citep{Trott_2009}, but its score is a
+ranking heuristic. Property-matched decoys are meant to remove trivial
+differences in size and lipophilicity, yet decoy choice can still change the
+apparent enrichment \citep{Xia_2015,Stein_2021}. A good retrospective AUC is
+therefore a minimum check because it does not show that a particular cutoff
+is stable or that the top molecule binds.
+
+MD can show whether a ligand stays in the pocket and which contacts persist,
+so it adds motion that rigid docking cannot see. MM/GBSA is much cheaper than
+alchemical free-energy calculations and is often used to rescore poses
+\citep{Genheden_2015}, but its absolute values are not binding affinities.
+The method leaves out or approximates configurational entropy and water, and
+the result depends on the force field, the implicit solvent and molecular
+size. The interaction-entropy correction tries to estimate one entropy term
+from fluctuations of the protein and ligand interaction energy, so that
+estimate depends on the tails of the energy distribution. MD itself is
+chaotic at the atomic level, and small changes in the initial velocities give
+different finite-time paths. This is why rigorous free-energy work uses
+ensembles \citep{Wan_2020}. A single trajectory can be useful as a
+description, but it is a weak estimate of reproducibility.
+
+\subsection{What prior InhA repurposing studies leave open}
+\label{sec:bg-repurposing}
+
+Odhar and colleagues docked FDA-approved drugs against an InhA monomer and
+took the top ten hits into two rounds of MD. Revefenacin stayed below
+4~\AA{} ligand RMSD and had a reported binding energy of
+$-35.59$~\kcalmol{} \citep{ODHAR_2024}. Their study asked an important
+question and went beyond docking, but its receptor state, ligand preparation,
+selection rule and MD protocol differ from ours. Under our 4DRE/4DTI
+protocol, revefenacin scores $-7.62$ and $-8.63$~\kcalmol{} and does not
+reach the top band (Appendix~\ref{app:prior}). A different hit list does not
+tell us which protocol is right. It tells us that the list depends on the
+setup. Other work has proposed InhA inhibitors from unrelated chemical matter
+\citep{Stular_2016}. Across this literature, four checks are often missing,
+namely decoy-calibrated enrichment, a direct measure of property bias, a
+same-receptor control, and replication with independent simulations. Our
+study audits these steps for one protocol without introducing a new scoring
+function or a new inhibitor series.
+
+\section{Methods}
+\label{sec:methods}
+
+\subsection{What was planned first and what was added later}
+\label{sec:m-status}
+
+We first designed the retrospective docking calibration and recorded two
+amendments below. We then defined the approved-drug priority bands from the
+active and decoy score distributions. Three analyses came later, after we saw
+how fragile those bands might be. These were the positive-control,
+scaffold-holdout and score-bias audits, the 1,000-split decoy resampling, and
+the independent MD trajectories with convergence diagnostics. They are part
+of a reproducibility audit rather than confirmatory tests set before the
+study. Entrectinib entered the MD audit because it was a boundary entry that
+passed the docking sensitivity checks, and we did not know how its
+independent trajectories would behave at that point. We report every
+completed trajectory, and none was removed because its energy looked good or
+bad.
+
+\subsection{Receptors, ligands and docking}
+\label{sec:m-docking}
+
+We used three RCSB PDB structures. 4DRE is wild-type InhA with NADH, 4DTI is
+the S94A variant with NADH, and 4U0J is wild-type InhA with NAD$^+$. We used
+4DRE and 4DTI as the primary receptors and 4U0J as a cofactor-state
+sensitivity structure. S94A is a cofactor-binding substitution rather than a
+known resistance mutation for direct inhibitors, so we do not treat 4DTI as a
+resistance model. We removed waters and non-cofactor heteroatoms, kept NADH
+or NAD$^+$, and added hydrogens at pH 7.4 with PDBFixer and Open Babel. The
+receptor stayed rigid during docking. The docking box was
+$22\times22\times22$~\AA{}, and its centre was the centroid of co-crystallised
+ligand 566 after least-squares C$\alpha$ superposition of 4U0J onto each
+receptor. This gave centres $(-32.527,8.472,-13.443)$ for 4DRE and
+$(8.945,-32.579,9.811)$ for 4DTI. Neither NADH-bound receptor has a drug-like
+co-crystal.
+
+We used three ligand sets. The first set was known InhA actives from ChEMBL
+target CHEMBL1849. We kept records with \texttt{standard\_flag}=1 and an
+IC$_{50}$ in nM with no inequality, removed duplicate molecules by InChIKey
+skeleton, and used the median pIC$_{50}$ when there were multiple
+measurements. After FragmentParent/uncharge standardisation and an element
+whitelist (C,N,O,S,P,F,Cl,Br,I,H), 337 unique molecules remained. Five
+boron-containing molecules were excluded, including the most potent raw
+compound (pIC$_{50}$ 8.70), because the Vina scoring function used here does
+not support boron. The second set was property-matched decoys. For each
+active, we drew a decoy from the TDC Tox21 pool of 7,831 molecules within
+$\pm10\%$ in molecular weight, $\pm1.0$ in cLogP, $\pm1$ in hydrogen-bond
+donors, acceptors and rotatable bonds, and with the same formal charge. Each
+decoy also had ECFP4 Tanimoto similarity below 0.3 to every active and no
+recorded InhA activity. The set had 337 decoys, of which 327 were strict
+matches, 9 were relaxed and 1 was a top-up match. The third set was the
+approved-drug library. We retrieved ChEMBL \texttt{max\_phase}=4 records on
+2026-11-01. There were 4,225 records at the start, and we removed entries
+without SMILES, out-of-whitelist elements, salts, duplicates and molecules
+above 1000~Da. This left 2,147 unique small molecules. Here ``approved''
+means the ChEMBL phase-4 annotation, not a guarantee that a drug is still
+marketed.
+
+We standardised all sets with FragmentParent, uncharge and sanitise and used
+neutral forms. RDKit ETKDGv3 with seed 42 generated one conformer per
+molecule, MMFF94 optimised it, and meeko converted it to PDBQT. Docking used
+AutoDock Vina 1.2.7 with \texttt{exhaustiveness}=8, \texttt{num\_modes}=1 and
+\texttt{seed}=42, and we kept only the top-scoring pose. Molecules that failed
+to dock stayed in the denominator and received the worst observed score plus
+1.0~\kcalmol{}. Of the 2,147 approved molecules, 2,142 produced a pose and 5
+were imputed. Three unusual scores ($+7.274$, $-0.200$ and
+$-1.045$~\kcalmol{}) stayed in the data and were flagged. We checked pose
+recovery by redocking 566 into 4U0J and 4PI into 2NSD, which gave
+symmetry-corrected heavy-atom RMSD values of 1.38 and 0.75~\AA{}. We also
+cross-docked 566 into 4DRE and 4DTI and obtained 1.08 and 1.23~\AA{}. The
+C$\alpha$ RMSD among the three receptors is only 0.166--0.231~\AA{}, so these
+controls test the search and the box mapping rather than three independent
+receptor states.
+
+\subsection{Retrospective enrichment and the original bands}
+\label{sec:m-enrichment}
+
+We measured retrospective enrichment with AUC, enrichment factors at the top
+1\% and 5\% (EF1 and EF5), and BEDROC with $\alpha=20$. Confidence intervals
+came from 1,000 bootstrap resamples. AUC significance came from 1,000 label
+permutations. The original criteria were AUC $\geq0.65$, permutation
+$p<0.05$, and a bootstrap 95\% CI lower bound above 1.0 for EF1. The original
+EF1 criterion failed. After we inspected the calibration data, we amended it
+to EF5. We report both values. We measured score--potency tracking with
+Spearman correlation between $-$Vina score and pIC$_{50}$. For the mutation
+analysis we defined
+$\Delta\Delta\mathrm{score}=\mathrm{score}_{4\mathrm{DTI}}-\mathrm{score}_{4\mathrm{DRE}}$.
+A positive value means a worse score on the S94A variant. The original
+threshold was a median $\Delta\Delta\mathrm{score}\geq+0.5$~\kcalmol{} with
+a significant within-active Wilcoxon test. We compared actives with decoys
+using a Mann--Whitney $U$ test.
+
+The original approved-drug bands needed both primary receptors to pass. The
+top band required both scores at or below the receptor-matched decoy 1st
+percentile. The cutoffs were $-9.422$ on 4DRE and $-9.205$~\kcalmol{} on
+4DTI. The middle band used the 5th percentile, with cutoffs $-8.918$ and
+$-8.759$~\kcalmol{}. The lower band used the active median, with cutoffs
+$-8.163$ and $-8.024$~\kcalmol{}. We assigned bands in the order
+top, then middle, then lower, then below. A pass on only one receptor did not
+promote a molecule. We do not estimate a hit rate because the approved drugs
+have no InhA activity labels in this library. We rescored top and middle
+candidates at a higher search intensity, with the exhaustiveness parameter set to 16, at seeds 42--44. We also docked
+them into 4U0J. The sensitivity checks were the new score, a seed drift of at
+most 0.1~\kcalmol{}, and a 4U0J score at or below its 5th decoy percentile
+of $-9.771$~\kcalmol{}. A molecule that passed these checks became a case
+for post-docking study. It did not become a validated binder.
+
+\subsection{Audits of the ranking and of threshold stability}
+\label{sec:m-audits}
+
+We docked the known inhibitors GSK625, NITD-916 and 4PI, and the weak
+co-crystal ligand 566, with the same protocol. We also tested each Bemis--Murcko
+scaffold of the 337 actives by holding it out in turn. For each held-out set
+we recalculated thresholds from the remaining actives and all decoys. We then
+measured recovery of held-out actives and the decoy false-band rate. Ligand
+efficiency was $-$score divided by heavy-atom count. We calculated it for
+approved molecules with at least 15 heavy atoms and MW $\geq200$~Da. We also
+checked AUC within molecular-weight bins. The LogP 4--10 stratum is reported
+from the archived analysis. The approved library has no activity labels, so
+positive predictive value depends on the prior. We did not report it as a
+performance estimate.
+
+For the resampling audit, we split the 337 decoys at random into 80\% for
+calibration and 20\% for testing. We did this 1,000 times. Each time we
+recalculated the 4DRE and 4DTI 1st and 5th percentiles from the calibration
+decoys only. We then scored all 337 actives against the held-out test decoys.
+For AUC we used the best score from the two receptors. The approved molecules
+never entered threshold fitting. For each split we recorded the test-decoy
+AUC, active and decoy counts in the top and middle bands, and the cutoff
+values. For each of the 2,142 approved molecules with both receptor scores,
+we recorded the fraction of splits in which it reached the top band and the
+middle band. We then assigned a stability label. A top-band frequency of at
+least 0.80 was stable top. A frequency from 0.20 to 0.80 was boundary top.
+If a molecule did not meet either top rule, we checked its middle-band
+frequency. At least 0.80 was stable middle, and 0.20 to 0.80 was boundary
+middle. Everything else was abstain. Each test set had only 67 decoys. That
+is too small for a stable EF5 estimate, so we did not estimate EF5 here. We
+mapped threshold sensitivity at the 0.5, 1, 2, 5, 10 and 50th percentiles.
+We measured list overlap with the Jaccard index. For each split we also
+compared active purity with raw best-score ranking at the same selected-set
+size. These analyses are exploratory. They use one docking seed.
+
+\subsection{Molecular dynamics}
+\label{sec:m-md}
+
+The original case series started from the docked poses. We ran the
+entrectinib/4DRE and entrectinib/4DTI systems for 200~ns, and we ran the
+decoy/4DRE, prednisolone/4DTI, cross-docked GSK625/4DRE, native GSK625/5JFO,
+metformin/4DRE and 566/4DRE systems for 20~ns. We discarded the first 5~ns as
+equilibration and described the initial case series over the common
+5--20~ns window.
+
+We then asked whether the entrectinib result would repeat. We ran five new
+entrectinib/4DRE trajectories with seeds 43--47 and two new decoy/4DRE
+trajectories with seeds 43--44, each for 20~ns from the same prepared topology
+and docked pose but with fresh initial velocities. In these replicate runs we
+set explicit random seeds for the Langevin thermostat (seed), the Monte Carlo
+barostat (seed plus 1) and velocity initialisation (seed plus 2), while the
+original seed-42 runs used the OpenMM defaults. Our main replicate set is
+entrectinib seeds 43--47, and seed 42 is the original long run. For the decoy,
+the only available runs are seeds 42--44. Only one complete GSK625/4DRE
+trajectory exists because its attempted replicate at seed 43 stopped near
+1.4~ns, so we did not use that run for energy inference.
+
+We used AMBER14SB protein parameters and OpenFF Sage 2.2.0 with NAGL partial
+charges for the cofactor and ligand. The solvent was TIP3P water with 0.15~M
+NaCl, neutralising ions and 1.0~nm padding. Production ran in OpenMM 8.6.1 on
+one GPU with OpenCL mixed precision, using a LangevinMiddle integrator at
+300~K with $1/\mathrm{ps}$ friction and a Monte Carlo barostat at 1~bar. We
+used 2~fs steps, HBonds constraints and particle-mesh Ewald with a 1.0~nm
+cutoff. Frames were saved every 100~ps, and analysis used C$\alpha$ alignment
+to frame 0 with periodic-boundary unwrapping.
+
+\subsection{MM/GBSA, interaction entropy and convergence tests}
+\label{sec:m-energetics}
+
+Our single-trajectory MM/GBSA calculation used OpenMM GBn2 with ff14SB and
+OpenFF parameters \citep{Genheden_2015}, with no configurational entropy term
+and no non-polar surface-area term. We sampled every 0.2~ns from 5 to 20~ns,
+which gave 74--76 frames per run. We calculated the IE correction from the
+protein--ligand nonbonded interaction energy $E_{\mathrm{int}}$ as
+\begin{equation}
+\mathrm{IE}\equiv -T\Delta S_{\mathrm{IE}}
+=k_{\mathrm B}T\ln\left\langle
+\exp\left[\frac{E_{\mathrm{int}}-\langle E_{\mathrm{int}}\rangle}{k_{\mathrm B}T}\right]
+\right\rangle ,
+\end{equation}
+with $k_{\mathrm B}T=0.59616$~\kcalmol{} at 300~K. We defined
+$\Delta G_{\mathrm{eff}}=\Delta G_{\mathrm{MM/GBSA}}+\mathrm{IE}$.
+A positive IE is an entropy-like penalty that makes
+$\Delta G_{\mathrm{eff}}$ less negative than the raw MM/GBSA term. We call
+these values estimates rather than binding free energies. The original case
+series had only one trajectory per control, so we list those values in
+Appendix~\ref{app:single} as description and do not use them for group
+inference.
+
+For each seed we recalculated $\Delta G_{\mathrm{eff}}$ from every prefix of
+the sampled 5--20~ns window. Each point on the running curve answers one
+question, namely what the estimate would have been if the run ended at that
+frame. We also divided each window into five consecutive blocks of about
+3~ns, each with 15 frames except for the final block of some runs with 14 or
+15, and summarised the MM/GBSA term, IE and $\Delta G_{\mathrm{eff}}$ in each
+block. The half-window difference is the second-half estimate minus the
+first-half estimate, so a positive value means the estimate became less
+favourable and a negative value means it became more favourable.
+
+We estimated the approximate integrated autocorrelation time
+$\tau_{\mathrm{int}}$ from the biased autocorrelation function using Geyer's
+initial positive sequence, and took the effective sample size as
+$n_{\mathrm{eff}}\approx n/\tau_{\mathrm{int}}$. With $n\approx75$ these
+values are noisy, so we use them only as rough diagnostics. Within-run
+uncertainty came from a moving-block bootstrap with block lengths of 1, 2
+and 3~ns, or 5, 10 and 15 frames, and 4,000 resamples. For
+$\Delta G_{\mathrm{eff}}$ we resampled the MM/GBSA and nonbonded-energy
+series jointly by frame. These intervals measure precision within one
+trajectory and do not include variance between trajectories.
+
+For reproducibility the unit of analysis is the independent trajectory. We
+report every seed, along with the mean, sample SD and range. We compared
+entrectinib seeds 43--47 with the three decoys using a descriptive Welch
+difference of means and its 95\% interval. With five and three runs this
+interval is approximate. We compared the SD of seed endpoints with the median
+within-run bootstrap SE. We did not force a random-effects variance
+component or an intraclass correlation when five seeds could not estimate it
+reliably.
+
+\subsection{Pose and contact diagnostics}
+\label{sec:m-pose}
+
+We recomputed ligand RMSD for all seven replicate trajectories, which were
+five entrectinib runs and two decoy runs. After C$\alpha$ alignment to
+production frame 0, we averaged RMSD over 5--20~ns and counted contacts at a
+4~\AA{} cutoff. The archived binding-mode code counts all ligand and residue
+atoms, including hydrogens, so we use that \emph{all-atom} definition as our
+primary contact diagnostic and also report a strictly heavy-atom-only
+version. We monitored five residues that are often involved in InhA
+inhibitor binding, namely Tyr158, Phe149, Met98, Gly96 and Ile16. Occupancy is
+the fraction of frames with any contact, and we call a residue persistent at
+$\geq80\%$ occupancy. Contact counts are descriptive. The earlier gas-phase
+per-residue energy profile came from single trajectories and is not used for
+inference here.
+
+\subsection{Software and reproducibility}
+\label{sec:m-repro}
+
+Docking used AutoDock Vina 1.2.7, meeko 0.8.0, RDKit 2026.09.1
+\citep{RDKit_2026} and Open Babel 3.1.0 under Python 3.12.10. MD and MM/GBSA
+used OpenMM 8.6.1, OpenFF Sage 2.2.0, openmmforcefields 0.15.1, ParmEd and
+MDAnalysis 2.11.0. The resampling audit used 1,000 splits. The convergence
+diagnostics used Python 3.12.10 with NumPy, SciPy, pandas, matplotlib and
+mdtraj. The scripts and derived tables are archived with the project. We can
+regenerate every diagnostic table from the archived per-frame energy series
+and trajectories.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Docking gave a modest average enrichment signal}
+\label{sec:res-enrichment}
+
+We first asked whether Vina could rank known InhA actives above decoys. We
+tested each receptor with 337 actives and 337 property-matched decoys, and
+the signal was modest but consistent (Table~\ref{tab:enrichment},
+Fig.~\ref{fig:enrichment}). AUC was 0.684 for 4DRE with 95\% CI 0.644--0.724,
+0.713 (0.675--0.751) for 4DTI and 0.724 (0.685--0.763) for 4U0J. The
+permutation $p$ value was 0.001 in all three cases. EF5 was 1.59
+(1.29--1.82) on 4DRE, 1.65 (1.35--1.94) on 4DTI and 1.41 (1.12--1.71) on
+4U0J. The original EF1 criterion failed because EF1 was 1.429 (0.571--2.000)
+on 4DRE and 1.429 (0.857--2.000) on 4DTI. At $n=674$ that criterion needed
+all seven top-ranked molecules to be actives, so it had little power to
+separate methods. We report it next to the amended EF5 result.
+
+Score and potency tracked each other only weakly, with a Spearman $\rho$
+between $-$score and pIC$_{50}$ of $+0.421$ for 4DRE and $+0.406$ for 4DTI.
+The mutation arm also gave no useful separation. For actives the median
+$\Delta\Delta\mathrm{score}$ was only $+0.097$~\kcalmol{} against a
+prespecified threshold of $+0.5$. The within-active Wilcoxon test rejected
+zero ($p=6.5\times10^{-7}$), but the effect size was far below the
+requirement. The between-group Mann--Whitney test went the other way
+($p=0.0096$) because decoys shifted slightly more than actives ($+0.182$). We
+therefore treat the S94A arm as a sensitivity check. It gives no evidence for
+selectivity and says nothing about a NADH-binding mechanism.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Retrospective enrichment of 337 ChEMBL actives over 337
+property-matched decoys. Values are estimates with bootstrap 95\% confidence
+intervals in parentheses. The $p$ value is the label-permutation $p$ for AUC.
+Methods gives the original and amended criteria.}
+\label{tab:enrichment}
+\begin{tabular}{lccccc}
+\toprule
+Receptor & AUC (95\% CI) & EF1 (95\% CI) & EF5 (95\% CI) & BEDROC$_{20}$ & $p$ \\
+\midrule
+4DRE (WT, NADH) & 0.684 (0.644--0.724) & 1.43 (0.57--2.00) & 1.59 (1.29--1.82) & 0.750 & 0.001 \\
+4DTI (S94A, NADH) & 0.713 (0.675--0.751) & 1.43 (0.86--2.00) & 1.65 (1.35--1.94) & 0.785 & 0.001 \\
+4U0J (WT, NAD$^+$) & 0.724 (0.685--0.763) & 1.14 (0.57--2.00) & 1.41 (1.12--1.71) & 0.722 & 0.001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_retrospective_enrichment.pdf}
+\caption{Retrospective docking enrichment. (a) ROC curves for 4DRE, 4DTI and
+4U0J. (b) Enrichment factor against the top-ranked fraction. (c) AUC and EF5
+with bootstrap 95\% confidence intervals.}
+\label{fig:enrichment}
+\end{figure}
+
+\subsection{The original drug bands were easy to perturb}
+\label{sec:res-ranking}
+
+The approved-drug screen gave a ranking rather than a hit list. Of 2,147
+records, 2,142 had a Vina pose and 5 had imputed scores. The original cutoffs
+placed 2 molecules in the top band, 27 in the middle band and 163 in the lower
+band, while the remaining 1,955 fell below. Table~\ref{tab:bands} gives the
+cutoffs and counts. Prednisolone tebutate scored $-9.72$ on 4DRE and $-9.26$
+on 4DTI, and entrectinib scored $-9.67$ and $-9.23$~\kcalmol{}. These scores
+describe where the molecules ranked and do not show that either drug binds.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Original priority bands from the seed-42 screen. Both receptors must
+pass. We assigned bands from top to bottom, so $n$ counts the molecules whose
+highest band is that row. The two top-band entries are listed at the bottom.
+The thresholds are descriptive. Decoy resampling shows that they are not
+stable.}
+\label{tab:bands}
+\begin{tabular}{lclcc}
+\toprule
+Band & $n$ & Rule & 4DRE & 4DTI \\
+\midrule
+Top & 2 & both $\leq$ decoy p1 & $\leq-9.422$ & $\leq-9.205$ \\
+Middle & 27 & both $\leq$ decoy p5 & $\leq-8.918$ & $\leq-8.759$ \\
+Lower & 163 & both $\leq$ active median & $\leq-8.163$ & $\leq-8.024$ \\
+Below & 1,955 & at least one receptor above lower & not applicable & not applicable \\
+\midrule
+\multicolumn{5}{l}{\emph{Top-band entries (kcal mol$^{-1}$)}} \\
+Prednisolone tebutate & & & $-9.72$ & $-9.26$ \\
+Entrectinib & & & $-9.67$ & $-9.23$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The score tracked molecular size and lipophilicity. On 4DRE the Spearman
+correlation between score and molecular weight was $\rho=-0.52$ for 2,142
+molecules, and the best-of-two score gave $\rho=-0.56$. Both top entries were
+large and lipophilic, since prednisolone tebutate has MW 458.6~Da and cLogP
+3.54 while entrectinib has MW 560.6~Da and cLogP 5.03. The approved-drug score
+distributions overlapped the actives and decoys
+(Fig.~\ref{fig:distributions}). Scores per heavy atom were not unusual.
+Prednisolone tebutate gave 0.295 at the 55th percentile, and entrectinib gave
+0.236 at the 23rd percentile among 1,830 approved molecules with at least 15
+heavy atoms and MW $\geq200$~Da (Fig.~\ref{fig:validation}d). AUC on 4DRE also
+depended on size, falling from 0.779 in the 0--300~Da bin to 0.665 at
+$\geq500$~Da. In the LogP 4--10 range, where both top drugs sit, AUC was
+0.640 (Fig.~\ref{fig:validation}c).
+
+The bands also failed a direct positive-control check. GSK625 is a 2~nM InhA
+inhibitor, yet it scored $-8.265$ on 4DRE and $-7.868$ on 4DTI and reached no
+band. NITD-916 scored $-8.250$ and $-8.187$ and reached only the lower band
+(Fig.~\ref{fig:validation}a). Neither strong inhibitor reached top or middle.
+We then held out each Murcko scaffold and recalculated thresholds. Only 2.4\%
+of held-out actives came back in the top band and 7.7\% in the middle band,
+compared with 32.0\% in the lower band. The decoy false-band rates were
+0.89\%, 1.78\% and 12.76\% (Fig.~\ref{fig:validation}b). These decoy rates
+come from the same data and are not out-of-sample estimates, and the approved
+and decoy libraries also differ in properties. Because the approved set has
+no activity labels, positive predictive value still depends on the prior. It
+is about 2.6\% with a 1\% prior and 12\% with a 5\% prior. The bands are
+therefore a way to choose molecules for testing rather than a validated
+classifier.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_docking_distributions.pdf}
+\caption{Vina score distributions for actives, property-matched decoys and
+approved drugs against 4DRE (a) and 4DTI (b). Vertical lines mark the
+original decoy 1st and 5th percentiles and the active median.}
+\label{fig:distributions}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_validation_audit.pdf}
+\caption{Audit of the original ranking rules. (a) Vina scores of control
+ligands on 4DRE and 4DTI against the original p1, p5 and active-median lines.
+The label in parentheses gives the highest band reached. GSK625 and NITD-916
+are known inhibitors. 4PI is a co-crystal arylamide ligand and 566 is a weak
+co-crystal ligand. (b) Recovery of actives held out by Murcko scaffold
+(blue) and the decoy false-band rate (grey) in each band. (c) AUC by
+molecular-weight bin for 4DRE and 4DTI. (d) Per-heavy-atom score for approved
+molecules with at least 15 heavy atoms and MW $\geq200$~Da. Dashed lines mark
+prednisolone tebutate and entrectinib.}
+\label{fig:validation}
+\end{figure}
+
+\subsection{Decoy resampling kept the average signal and broke the top band}
+\label{sec:res-stability}
+
+We resampled the decoys 1,000 times to ask whether band membership was just a
+property of this one decoy set. The average ranking signal held because the
+median AUC on held-out decoys was 0.688 with a 95\% interval of 0.631--0.748
+(Fig.~\ref{fig:stability}a). Values ranged from 0.583 to 0.794, and every one
+of the 1,000 AUCs was above 0.5. The modest average enrichment is therefore
+not an artefact of a single decoy composition.
+
+Band membership behaved very differently, as Table~\ref{tab:resampling}
+shows. The median 4DRE p1 cutoff was $-9.446$~\kcalmol{} with a 95\% interval
+of $-9.446$ to $-9.377$, while the 4DTI p1 cutoff had a median of $-9.570$ and
+an interval of $-9.177$ to $-9.570$. That span is about 0.39~\kcalmol{}, which
+is enough to move a molecule in or out of the band. The p5 intervals were
+also wide, from $-9.022$ to $-8.828$ on 4DRE and from $-8.829$ to $-8.694$ on
+4DTI. None of the 2,142 approved molecules was a stable top-band member. The
+two original top entries were boundary cases because each reached the top
+band in only 48.6\% of the splits (Fig.~\ref{fig:stability}b). Another 25
+molecules were stable middle and 6 were boundary middle, while the other
+2,109 fell in the abstain group. The average signal and the single-molecule
+decision therefore went in different directions, since one survived
+resampling and the other did not.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Decoy-resampling summary from 1,000 random 80/20 splits of the 337
+decoys. Cutoffs are in kcal~mol$^{-1}$. Active and decoy counts are per
+split. The held-out decoy set has 67 molecules. EF5 was not estimated because
+a 20\% test set is too small for a stable top-5\% estimate.}
+\label{tab:resampling}
+\begin{tabular}{lcc}
+\toprule
+Quantity & Median & 95\% interval \\
+\midrule
+Held-out-decoy AUC, best of two receptors & 0.688 & 0.631--0.748 \\
+4DRE p1 cutoff & $-9.446$ & $-9.446$ to $-9.377$ \\
+4DTI p1 cutoff & $-9.570$ & $-9.177$ to $-9.570$ \\
+4DRE p5 cutoff & $-8.924$ & $-9.022$ to $-8.828$ \\
+4DTI p5 cutoff & $-8.767$ & $-8.829$ to $-8.694$ \\
+Actives in top band (of 337) & 5 & 5--8 \\
+Held-out decoys in top band (of 67) & 0 & 0--2 \\
+Actives in middle band (of 337) & 34 & 27--39 \\
+Held-out decoys in middle band (of 67) & 2 & 0--5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The cutoff value also decided who appeared on the list. At p0.5, p1, p2, p5,
+p10 and p50, the number of selected molecules was 0, 2, 6, 28, 89 and 568
+(Fig.~\ref{fig:stability}c). These are the same archived scores read with
+different cutoffs rather than six screens. The Jaccard overlap between the p1
+and p5 lists was only 0.071. It was 0.315 between p5 and p10 and 0.022 between
+p1 and p10, so changing the rule changed most of the names.
+
+Calibration did not improve active purity either. We compared each calibrated
+list with a raw-score list of the same size. For the top band there were 200
+splits. The median active fraction was 0.889 for calibrated lists and 1.000
+for raw lists. Calibration tied the raw score in 147 splits and lost in 53,
+and it never won. For the middle band the medians were 0.944 and 0.971, with
+34 wins, 69 ties and 97 losses for the calibrated list
+(Fig.~\ref{fig:stability}d). Decoy-derived cutoffs changed which molecules
+were reported, but on this benchmark they did not add ranking information
+beyond the raw Vina score. A cutoff can look precise and still be arbitrary.
+Our results support an abstention rule for unstable candidates rather than a
+claim that recalibration made the candidate list reproducible.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_threshold_audit.pdf}
+\caption{Stability audit of the decoy-calibrated priority bands. (a) AUC on
+held-out decoys across 1,000 80/20 splits. The solid line is the median and
+dashed lines are the 2.5th and 97.5th percentiles. (b) Stability groups for
+the 2,142 approved molecules. No molecule is a stable top-band member.
+(c) Number of approved molecules selected by both receptors at six cutoff
+percentiles. (d) Number of splits in which calibrated active purity was
+higher than, equal to or lower than raw-score purity at the same list size.
+Panels a to c use calibration decoys only for thresholds. These analyses are
+exploratory.}
+\label{fig:stability}
+\end{figure}
+
+\subsection{Entrectinib became a case for testing the next step}
+\label{sec:res-case}
+
+Only one original top-band entry passed all three docking sensitivity checks,
+and that entry was entrectinib (Table~\ref{tab:sensitivity}). At
+\texttt{exhaustiveness}=16 it scored $-9.671$ on 4DRE and $-9.229$ on 4DTI,
+with seed drift of 0.024 and 0.045~\kcalmol{}. On 4U0J it scored
+$-11.62$~\kcalmol{}, below the p5 cutoff of $-9.771$. Prednisolone tebutate
+passed the 4DRE rescore at $-9.721$ but dropped out of the top range on 4DTI
+with $-8.631$ and failed 4U0J with $-9.024$, so it remains a
+lower-confidence boundary entry that we did not advance to MD as a lead.
+
+Even entrectinib was close to the edge because its 4DTI margin over the
+original top cutoff was only 0.024~\kcalmol{}, less than its own seed drift of
+0.045~\kcalmol{}. Passing these checks made it a useful case for studying
+what post-docking analysis adds. It did not make its top-band membership
+stable under decoy resampling, and it did not show that it binds. From here on
+we call entrectinib the boundary case.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Docking sensitivity checks for the two original top-band entries.
+Scores are Vina values in kcal~mol$^{-1}$. Seed drift is the range across
+seeds 42--44 at \texttt{exhaustiveness}=16, or the original archived
+comparison where shown. A pass does not show binding or stable membership.}
+\label{tab:sensitivity}
+\begin{tabular}{lccccc}
+\toprule
+Molecule & 4DRE ex16 & 4DTI ex16 & Drift 4DRE/4DTI & 4U0J & Result \\
+\midrule
+Entrectinib & $-9.671$ & $-9.229$ & 0.024 / 0.045 & $-11.62$ & passed 3/3 \\
+Prednisolone tebutate & $-9.721$ & $-8.631$ & not reported & $-9.024$ & failed 4DTI and 4U0J \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{One trajectory made the separation look clean}
+\label{sec:res-single}
+
+We first analysed the original case series as one trajectory per system. We
+used the common 5--20~ns window and the dense sampling grid of one frame
+every 0.2~ns. The original 200~ns entrectinib/4DRE run was seed 42. Its
+MM/GBSA term was $-50.40$~\kcalmol{}, IE was 6.92 and
+$\Delta G_{\mathrm{eff}}$ was $-43.48$ with $n=76$. The original decoy run
+gave $-26.37$, IE 8.65 and $-17.73$ with $n=75$. The gap was
+25.75~\kcalmol{}, which we round to 25.8. A five-frame bootstrap within the
+entrectinib trajectory gave an interval of $-47.2$ to $-42.4$. For the decoy
+it gave $-21.9$ to $-15.4$. If we had stopped there, the two values would
+have looked well separated.
+
+The same case series already had a warning. GSK625 was cross-docked into
+4DRE and run as a same-receptor positive control. Its single trajectory gave
+$\Delta G_{\mathrm{eff}}=-42.95$~\kcalmol{}, with MM/GBSA $-55.22$, IE 12.27
+and $n=74$. That is almost the same as entrectinib. The weak ligand 566 gave
+$-13.09$, below the decoy. We list these one-run values in
+Appendix~\ref{app:single} only as description. One run per control cannot
+estimate reproducibility.
+
+Seed 42 also gave us a rough check of sampling length and frame spacing. A
+separate archived table samples the same long trajectory every 1~ns up to
+102~ns, with $n=98$. Its long-window values were MM/GBSA $-52.63$, IE 10.19
+and $\Delta G_{\mathrm{eff}}=-42.44$ (Fig.~\ref{fig:seed42}a), only
+1.04~\kcalmol{} from the short dense estimate. The two components moved in
+opposite directions because MM/GBSA changed by $-2.23$ and IE by
+$+3.27$~\kcalmol{}, so length and frame spacing are mixed together in this
+comparison.
+
+We split the sparse series into five windows of 15~ns, each with only 15
+frames. Their $\Delta G_{\mathrm{eff}}$ values were $-45.33$, $-44.33$,
+$-40.98$, $-47.06$ and $-48.27$ (Fig.~\ref{fig:seed42}b), a range of
+7.29~\kcalmol{} within the same trajectory. The already processed RMSD series
+for seed 42 adds a different view, since mean RMSD was 2.00~\AA{} over
+0--20~ns and later 20~ns windows were mostly 2.8--3.5~\AA{} with no monotonic
+drift after about 40~ns (Fig.~\ref{fig:seed42}c). The long run looks fairly
+settled in pose, and its sparse effective estimate is close to the short
+dense one. Neither fact proves that the energy estimator has converged,
+because a single trajectory cannot show what happens with new initial
+velocities.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figures/fig7_seed42_extended.pdf}
+\caption{The original seed-42 trajectory. (a) Running
+$\Delta G_{\mathrm{eff}}$ from the sparse table sampled every 1~ns to
+102~ns (orange) and from the short dense table sampled every 0.2~ns to 20~ns
+(blue). The shaded area is 5--20~ns. Length and frame spacing differ between
+the two curves. (b) Five 15~ns windows from the sparse series, each with 15
+frames. (c) Previously processed ligand RMSD grouped into 20~ns windows,
+shown as mean $\pm$ SD. The plots describe this run. They do not prove
+free-energy convergence.}
+\label{fig:seed42}
+\end{figure}
+
+\subsection{New trajectories gave a wide and unresolved energy distribution}
+\label{sec:res-replicates}
+
+We ran five new entrectinib/4DRE trajectories with seeds 43--47. Each was
+20~ns long and analysed over 5--20~ns. Their $\Delta G_{\mathrm{eff}}$ values
+ran from $-44.36$ to $-27.73$~\kcalmol{} (Table~\ref{tab:md},
+Fig.~\ref{fig:seeds}), with mean $-36.66$, median $-36.89$, sample SD 6.91 and
+range 16.64. The raw MM/GBSA term ranged from $-56.36$ to $-36.27$, with mean
+$-49.06$ and SD 8.05, while IE ranged from 7.96 to 17.10, with mean 12.40 and
+SD 3.97. When we added the original seed 42, the six-run mean was $-37.80$ and
+the SD was 6.78. The original headline value of $-43.48$ is therefore one
+favourable draw from a broad distribution rather than a typical single
+estimate.
+
+The three decoy trajectories gave $-17.73$, $-29.85$ and $-33.18$, with mean
+$-26.92$, median $-29.85$ and SD 8.13. The difference between the five
+entrectinib replicates and the three decoys was $-9.74$~\kcalmol{} by Welch's
+test, with a 95\% interval of $-25.76$ to $+6.27$. For the raw MM/GBSA term
+the difference was $-13.03$ with interval $-30.96$ to $+4.90$, and for IE it
+was $+3.28$ with interval $-1.92$ to $+8.49$. Every interval includes zero.
+With five and three seeds these intervals are approximate, but the main point
+is still simple. The original 25.8~\kcalmol{} gap did not survive new initial
+velocities, and we cannot claim that a smaller group difference has been
+established either.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\caption{MM/GBSA and IE estimates for every trajectory over 5--20~ns. Rows
+marked original are the first case series. Seeds 43--47 and decoy seeds
+43--44 are independent replicates. $n$ is the number of frames. Half
+difference is the second half minus the first half. A positive value means
+less favourable. Block range is the span of five consecutive ~3-ns
+$\Delta G_{\mathrm{eff}}$ block values. Late running range is the span of
+prefix estimates over the second half of the window. All energy values are
+in kcal~mol$^{-1}$.}
+\label{tab:md}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+System & $n$ & $\Delta G_{\rm MM/GBSA}$ & IE & $\Delta G_{\rm eff}$ &
+Half difference & Block range & Late range \\
+\midrule
+Entrectinib s42 (original) & 76 & $-50.40$ & 6.92 & $-43.48$ & $-2.17$ & 4.40 & 1.42 \\
+Entrectinib s43 & 75 & $-56.36$ & 14.13 & $-42.23$ & $+0.04$ & 9.52 & 3.01 \\
+Entrectinib s44 & 75 & $-36.27$ & 8.54 & $-27.73$ & $+10.44$ & 16.79 & 7.60 \\
+Entrectinib s45 & 74 & $-52.33$ & 7.96 & $-44.36$ & $+0.88$ & 10.86 & 1.41 \\
+Entrectinib s46 & 75 & $-53.99$ & 17.10 & $-36.89$ & $-5.91$ & 19.69 & 5.99 \\
+Entrectinib s47 & 75 & $-46.36$ & 14.26 & $-32.10$ & $-1.89$ & 6.60 & 2.00 \\
+\midrule
+Decoy s42 (original) & 75 & $-26.37$ & 8.65 & $-17.73$ & $-0.20$ & 16.78 & 0.94 \\
+Decoy s43 & 75 & $-37.22$ & 7.37 & $-29.85$ & $-3.63$ & 4.00 & 0.91 \\
+Decoy s44 & 75 & $-44.51$ & 11.32 & $-33.18$ & $-11.31$ & 9.36 & 2.86 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_seed_estimates.pdf}
+\caption{Final $\Delta G_{\mathrm{eff}}$ for five independent entrectinib
+trajectories and three decoy trajectories. Circles are entrectinib and
+squares are decoy. Error bars are 95\% moving-block bootstrap intervals from
+each trajectory alone. They use 1~ns blocks and measure within-run precision
+only. They do not include variance between seeds. Dotted vertical lines mark
+group means. The right panel compares the between-seed SD with the median
+within-run bootstrap SE for the five entrectinib replicates. This is a
+descriptive comparison, not a formal variance decomposition.}
+\label{fig:seeds}
+\end{figure}
+
+\subsection{Some runs drifted and some stable runs still disagreed}
+\label{sec:res-convergence}
+
+The seed spread was not just uniform noise around one value. Some runs were
+clearly not stationary inside the 15-ns analysis window
+(Table~\ref{tab:md}, Figs.~\ref{fig:blocks} and \ref{fig:convergence}).
+Entrectinib seed 44 became less favourable by $+10.44$~\kcalmol{} from the
+first half to the second half. Its MM/GBSA block means were about $-42$ in
+the first three blocks and moved to $-27.6$ and $-29.5$ in the last two,
+while its running effective estimate still moved by 7.60~\kcalmol{} during
+the second half. Seed 46 moved the other way, with a half difference of
+$-5.91$~\kcalmol{}, block effective values from $-32.8$ to $-52.5$ and a late
+running range of 5.99. Decoy seed 44 also moved a lot, with a half difference
+of $-11.31$. These runs had not settled to one finite-window value.
+
+We keep them because they are real observations of how this protocol behaves
+in a short run. Removing them after looking at their energies would bias the
+reproducibility estimate toward more favourable values, and the bias is easy
+to see. Dropping seeds 44 and 46 would move the entrectinib mean from
+$-36.66$ to $-39.56$~\kcalmol{}, and the remaining three runs would still span
+12.26~\kcalmol{}. Exclusion would hide part of the problem.
+
+Other runs make that point on their own. Seeds 45 and 47 had fairly stable
+late running estimates, with ranges of 1.41 and 2.00~\kcalmol{}, yet their
+final values were still $-44.36$ and $-32.10$, a difference of
+12.26~\kcalmol{}. Seed 43 sat in between with a late range of 3.01. Across the
+five entrectinib replicates the between-seed SD of $\Delta G_{\mathrm{eff}}$
+was 6.91, while the median within-run 1-ns-block bootstrap SE was 1.85 with a
+range of 0.70--3.23. For the raw MM/GBSA term the between-seed SD was 8.05
+and the median within-run SE was 1.03 with a range of 0.79--2.02. With 2-ns
+blocks the median within-run SE was 2.47 for $\Delta G_{\mathrm{eff}}$ and
+1.25 for MM/GBSA. These comparisons are descriptive because we did not force
+a random-effects variance component with only five seeds.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_block_means.pdf}
+\caption{Means of five consecutive blocks of about 3~ns from each 5--20~ns
+window. (a) Raw MM/GBSA term. (b) $\Delta G_{\mathrm{eff}}$. Solid lines are
+entrectinib seeds and dashed lines are decoy seeds. Some seeds drift late in
+the window. Others look stable. The block means are not converged binding
+free energies.}
+\label{fig:blocks}
+\end{figure}
+
+\subsection{IE added noise and frames were not independent}
+\label{sec:res-ie}
+
+The per-frame SD of the MM/GBSA term was 4.5--9.6~\kcalmol{} across the
+entrectinib replicates, but that number does not mean the frames were
+independent. Table~\ref{tab:autocorr} gives rough autocorrelation times and
+effective sample sizes. For the raw MM/GBSA term the lag-1 autocorrelation
+was 0.20--0.59 for most entrectinib seeds, and the approximate effective
+sample size was 5.6--33.5 out of 75. The protein and ligand nonbonded energy
+was more strongly autocorrelated for several seeds, and IE is calculated from
+this energy. Across the five entrectinib replicates its approximate
+$\tau_{\mathrm{int}}$ was 0.95--3.26~ns, with an effective sample size of
+only 4.6--15.6 out of 75. IE is a nonlinear exponential average dominated by
+favourable fluctuations in the interaction energy, so a short and correlated
+series can give an unstable IE. These estimates are rough and do not prove
+either convergence or its absence.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Rough serial-correlation and within-run uncertainty diagnostics.
+$\tau_{\mathrm{int}}$ uses Geyer's initial positive sequence on the biased
+ACF. ESS is $n/\tau_{\mathrm{int}}$ and is approximate for $n\approx75$.
+Bootstrap SEs use a moving-block bootstrap with 4,000 resamples and 1-ns
+(5-frame) blocks. Values in parentheses for $\Delta G_{\mathrm{eff}}$ use
+2-ns blocks. All SD and SE values are in kcal~mol$^{-1}$.}
+\label{tab:autocorr}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+System & \multicolumn{3}{c}{MM/GBSA series} & \multicolumn{3}{c}{Nonbonded-energy series} &
+\multicolumn{2}{c}{Within-run bootstrap SE}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-9}
+ & lag-1 & $\tau_{\rm int}$ (ns) & ESS & lag-1 & $\tau_{\rm int}$ (ns) & ESS & MM/GBSA & $\Delta G_{\rm eff}$ \\
+\midrule
+Entrectinib s42 & $-0.00$ & 0.20 & 76.0 & 0.09 & 1.23 & 12.4 & 0.50 & 1.24 (1.16) \\
+Entrectinib s43 & 0.29 & 1.16 & 12.9 & 0.71 & 3.26 & 4.6 & 1.03 & 1.53 (1.67) \\
+Entrectinib s44 & 0.59 & 2.68 & 5.6 & 0.33 & 1.48 & 10.2 & 2.02 & 1.85 (2.47) \\
+Entrectinib s45 & 0.43 & 1.36 & 10.9 & 0.37 & 0.95 & 15.6 & 0.83 & 0.70 (0.75) \\
+Entrectinib s46 & 0.51 & 1.13 & 13.3 & 0.68 & 2.15 & 7.0 & 1.77 & 2.86 (2.80) \\
+Entrectinib s47 & 0.20 & 0.45 & 33.5 & 0.07 & 1.13 & 13.2 & 0.79 & 3.23 (3.02) \\
+Decoy s42 & 0.51 & 1.41 & 10.6 & 0.09 & 0.33 & 45.7 & 1.33 & 1.60 (1.69) \\
+Decoy s43 & 0.04 & 0.30 & 49.9 & 0.19 & 0.32 & 46.6 & 0.56 & 1.15 (1.09) \\
+Decoy s44 & 0.50 & 2.50 & 6.0 & 0.22 & 0.38 & 40.0 & 1.04 & 2.75 (2.80) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_running_estimates.pdf}
+\caption{Running estimates and the difference between within-run precision
+and between-seed reproducibility. Top row, entrectinib seeds 43--47. Bottom
+row, decoy seeds 42--44. Columns show the MM/GBSA term, IE and
+$\Delta G_{\mathrm{eff}}$. Each curve starts after the first 10 frames. Each
+point is the estimate that would result if the trajectory ended at that
+frame.}
+\label{fig:convergence}
+\end{figure}
+
+The block data also show the problem at the level of one seed. Entrectinib
+seed 47 kept all five monitored key contacts at high occupancy, and its
+ligand RMSD stayed almost constant across blocks. Its block
+$\Delta G_{\mathrm{eff}}$ still varied from $-41.3$ to $-34.7$~\kcalmol{},
+mostly through IE, because block IE means started at 11.1, fell to 4.6--6.3
+and rose again to 9.9. A stable contacted pose did not give a stable
+effective energy.
+
+Seed 44 showed the opposite pattern. It lost almost all Phe149 contact early.
+Later its MM/GBSA term jumped from about $-42$ to $-28$~\kcalmol{}, without a
+clear further loss of the five monitored contacts, and RMSD changed only from
+about 2.0 to 2.4--2.5~\AA{}. The simple pose measures did not explain the
+energy change. Seed 46 slowly rearranged, with RMSD growing from 2.9 to
+3.3~\AA{} as its MM/GBSA term improved. That pattern is consistent with
+relaxation, but these observations do not prove cause and effect.
+
+\subsection{Contacts depend on how we count them}
+\label{sec:res-contacts}
+
+The recomputed mean RMSD over 5--20~ns matches the archived values.
+Entrectinib seeds 43--47 gave 2.95, 2.21, 3.25, 3.12 and 2.20~\AA{}, while
+decoy seeds 43 and 44 gave 2.55 and 3.32~\AA{}. For contacts we first used
+the definition that the archived binding-mode code actually runs, which
+counts all ligand and residue atoms. Under this all-atom rule the number of
+key residues at $\geq80\%$ occupancy was 5, 4, 3, 3 and 5 for entrectinib
+seeds 43--47 and 2 and 2 for decoy seeds 43 and 44 (Table~\ref{tab:pose}). A
+strict heavy-atom-only count gave lower values of 3, 4, 2, 2 and 4 for
+entrectinib and 1 and 0 for the decoys. The all-atom counts match the
+archived per-residue files, so earlier intermediate captions that called
+these values heavy-atom counts were wrong and are replaced here.
+
+Entrectinib kept more key contacts than the decoy across the seven
+replicates, with a mean per frame of 3.95--5.00 for entrectinib and
+2.36--2.51 for the decoy. Contact count did not track energy within the
+entrectinib replicates, however. Across all seven replicates, which mix two
+ligands, larger RMSD in the last 2~ns went with a more negative estimate
+(Spearman $\rho=-0.79$, $p=0.036$). This is a small post-hoc association that
+may reflect useful rearrangement in some runs or differences between the
+ligands. We do not use it as evidence for a mechanism or for convergence.
+The scatter plots are in Appendix~\ref{app:pose}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Pose diagnostics from the replicate trajectories over 5--20~ns.
+The persistent all-atom column uses the definition that matches the archived
+code. The last column is a strict heavy-atom-only sensitivity count.
+Persistent means $\geq80\%$ occupancy. RMSD values reproduce the archived
+means.}
+\label{tab:pose}
+\begin{tabular}{lccccc}
+\toprule
+System & Mean RMSD (\AA) & Last-2-ns RMSD (\AA) &
+Mean key contacts & Persistent all-atom & Persistent heavy-only \\
+\midrule
+Entrectinib s43 & 2.95 & 3.18 & 4.95 & 5/5 & 3/5 \\
+Entrectinib s44 & 2.21 & 2.50 & 3.95 & 4/5 & 4/5 \\
+Entrectinib s45 & 3.25 & 3.63 & 4.42 & 3/5 & 2/5 \\
+Entrectinib s46 & 3.12 & 3.50 & 4.36 & 3/5 & 2/5 \\
+Entrectinib s47 & 2.20 & 2.11 & 5.00 & 5/5 & 4/5 \\
+Decoy s43 & 2.55 & 2.76 & 2.51 & 2/5 & 1/5 \\
+Decoy s44 & 3.32 & 3.38 & 2.36 & 2/5 & 0/5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What the data support}
+\label{sec:disc-what}
+
+Three findings held up after the audit. Docking carried a modest average
+signal because it put known InhA actives above property-matched decoys with
+AUC around 0.68--0.72, and that average survived 1,000 decoy resamplings.
+The average signal did not produce a stable approved-drug list, however. No
+molecule was a stable top-band member, changing the cutoff changed the list
+from 0 to 568 molecules, and the calibrated cutoffs failed to beat raw scores
+at matched list size. Finally, the original 25.8~\kcalmol{} gap between
+entrectinib and the decoy did not reproduce. Five new entrectinib runs gave a
+mean of $-36.66$~\kcalmol{} with SD 6.91, and the difference from three decoy
+runs was $-9.74$ with an interval that includes zero.
+
+The only role left for entrectinib is a boundary case that shows how little
+candidate-level confidence this workflow gives. It is not a validated
+inhibitor, a selective ligand or an affinity-ranked lead. That may be
+disappointing if the goal was a drug candidate, but the result is still
+useful because it tells us which part of the pipeline failed. The failure was
+not a complete absence of signal because the average signal was there. The
+problem came when we tried to turn that average into a claim about one
+molecule.
+
+Two levels of inference need to be kept apart. Average enrichment is a
+summary over hundreds of actives and decoys, while a priority band is a
+decision about one molecule at the far tail of a score distribution. It
+depends on the exact percentile and on which decoys happened to enter the
+calibration set. An effective end-point energy is a nonlinear function of one
+finite trajectory. A good average benchmark cannot protect either
+single-molecule claim, and our data show this gap in a concrete case.
+
+\subsection{Why the energy moved between seeds}
+\label{sec:disc-why}
+
+Two effects appear in the trajectories. One is slow drift within a 20~ns run.
+Entrectinib seeds 44 and 46 changed by about 10.4 and 5.9~\kcalmol{} between
+the two halves of the window, with block ranges of 16.8 and 19.7~\kcalmol{},
+and decoy seed 44 drifted by 11.3~\kcalmol{}. These systems were still
+relaxing or visiting slow modes that the 15-ns analysis window was too short
+to average, so we should not treat such runs as converged equilibrium
+endpoints.
+
+The other effect is noise in the estimator even when the pose looks stable.
+Seed 47 kept its key contacts and its RMSD barely moved, yet its block
+effective estimate still changed by 6.6~\kcalmol{}, mostly through IE. The
+nonbonded energy behind IE was autocorrelated, and across the entrectinib
+replicates it gave only about 5--16 effective samples in the whole window.
+Fluctuation entropy is sensitive to those tails, and end-point MM/GBSA is
+also an approximation \citep{Genheden_2015}. A longer run can reduce
+statistical noise if the useful motions mix on the simulated timescale, but
+it will not repair errors from the implicit solvent, the force field or the
+entropy model. MD also depends on initial conditions by its nature, and
+reliable free-energy estimates need ensembles \citep{Wan_2020}. One longer
+trajectory would not give us that.
+
+The practical meaning is simple. Some of the spread came from runs that had
+not settled, and some came from stable-looking runs that still reached
+different values. We kept the drifting runs because removing them would
+cherry-pick the data. Dropping seeds 44 and 46 would make the mean look more
+favourable and would still leave three runs that differ by
+12.26~\kcalmol{}. The independent trajectory is the unit that matters, so
+the whole distribution should be reported.
+
+\subsection{What this means for docking and MD in repurposing}
+\label{sec:disc-implications}
+
+A docking score plus one MD trajectory does not make a validated lead. That
+workflow can still produce a useful hypothesis, but it should not be presented
+as confirmation. A stable RMSD or high contact occupancy can sit next to a
+large fluctuation in end-point energy, and a single seed can give a large
+separation from a decoy simply because it landed on one side of a broad
+distribution. Replication changed our conclusion here. It was not a cosmetic
+extra.
+
+Our experience suggests several reporting habits. Average enrichment should
+come with uncertainty and property-matched controls, and it should not be
+treated as proof that a particular molecule binds. Any shortlist should be
+tested for sensitivity to decoys, resampling and the cutoff, with abstention
+when membership is unstable. For MD and end-point energies, independent
+seeds should be treated as replicates. All runs should be shown, along with
+drift within runs and agreement between runs, and a frame bootstrap should
+not be presented as between-run reproducibility. Computed energies should
+guide experiments rather than replace them. A clean enzyme assay tells us
+more than another decimal place on an MM/GBSA number whose uncertainty is
+unresolved.
+
+Our audit does not show that entrectinib inhibits InhA or that no approved
+drug can. It shows that this docking protocol gives a broad, modestly
+enriched pool without a reproducible top candidate, and that our post-docking
+estimator cannot resolve individual binding differences at this sampling.
+The fixed-threshold list may still help someone choose compounds to test,
+but it cannot be used as evidence of binding.
+
+\subsection{Relation to earlier InhA work}
+\label{sec:disc-prior}
+
+Odhar and colleagues reported revefenacin as a candidate after docking an
+FDA-approved library against an InhA monomer and running two MD rounds on the
+top ten hits \citep{ODHAR_2024}. Under our 4DRE/4DTI protocol, revefenacin
+scored $-7.62$ and $-8.63$~\kcalmol{} and missed the top band. This difference
+shows that receptor state, preparation and selection rule change the hit
+list. It does not show that either protocol is correct or that either drug is
+active. Our average docking result is in line with the general use of docking
+for enrichment, and our contribution is to measure what happens at the level
+of the individual candidate and its follow-up energy on this target. Reviews
+of MM/GBSA have long noted its system dependence \citep{Genheden_2015}, and
+later work has stressed the need for ensembles in binding free-energy
+prediction \citep{Wan_2020}. Our case adds a transparent negative audit for
+InhA. It does not introduce a new method or a benchmark across many targets,
+which makes the contribution narrower.
+
+\subsection{Limitations}
+\label{sec:limitations}
+
+This is one target, one docking program and one force field. The large
+calibration screen used one Vina seed, and we tested docking sensitivity to
+\texttt{exhaustiveness} and seed only for the boundary molecules. The decoy
+resampling changes decoy composition without sampling docking randomness or
+a different decoy generator. The 337 decoys are putative negatives selected
+from Tox21 by properties and ECFP4 similarity, not compounds tested
+experimentally as non-binders. The approved library is a ChEMBL phase-4
+snapshot that excludes boron-containing compounds and large molecules, and
+five docking failures were imputed. The three receptors are close in
+structure, so agreement across them does not show that the result transfers
+to a different InhA conformation.
+
+The MD sample is small because we have five independent entrectinib runs,
+three decoy runs and only one complete same-receptor GSK625 run. The group
+intervals are approximate. The 20-ns length and the 5--20~ns window were
+chosen for feasibility and are too short for equilibrium free energies. The
+long seed-42 run used a different frame grid, is not an independent replicate
+and cannot show convergence. Autocorrelation times from 75 frames are rough,
+and block-bootstrap standard errors are also uncertain. The IE correction
+covers only one entropy-like term, while configurational entropy, non-polar
+solvation and water all remain approximate. We performed no enzyme, binding,
+antibacterial or cytotoxicity assays, so nothing here shows that entrectinib
+inhibits InhA or kills mycobacteria.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We audited a calibrated Vina screen against InhA and the MD/MM-GBSA analysis
+that followed it. The docking protocol did enrich known actives over
+property-matched decoys across three receptor states. The average signal was
+modest and it repeated over 1,000 decoy resamplings, but the approved-drug
+priority bands did not repeat. No molecule was a stable top-band member, both
+original top entries were boundary cases, and resampling cutoffs did not
+improve on raw-score ranking. Entrectinib served only as a boundary case for
+the post-docking test, and its energy did not reproduce. Five independent
+trajectories gave a mean $\Delta G_{\mathrm{eff}}$ of $-36.66$~\kcalmol{}
+with SD 6.91 and range $-44.36$ to $-27.73$, and the difference from three
+decoy trajectories included zero. Some runs had not settled, while some runs
+that looked stable still disagreed. The average docking signal is real but
+modest, and candidate-level claims plus single-trajectory energies go beyond
+what it can support. The next step for any molecule on this list is an enzyme
+or binding experiment. More interpretation of these docking and MM/GBSA
+scores will not settle whether it inhibits InhA.
+
+\section*{Data and code availability}
+\addcontentsline{toc}{section}{Data and code availability}
+The derived tables, figure source data, docking and MD analysis scripts and
+the reproducibility diagnostics are in the project repository at
+\url{https://github.com/qqiumax/ZichunQiu_InhA_project}. Raw MD trajectories
+are available from the corresponding author on reasonable request. No
+experimental data were generated. An earlier version of this work was posted
+on Figshare (\url{https://doi.org/10.6084/m9.figshare.35048476}) under a CC
+BY 4.0 license. This manuscript replaces its candidate-level interpretation.
+
+\section*{Author contributions}
+I conceived the study, designed and performed the computational analyses,
+prepared the figures and wrote the manuscript.
+
+\section*{Competing interests}
+The author declares no competing interests.
+
+\section*{Funding}
+This research received no specific grant from any funding agency in the
+public, commercial or not-for-profit sectors.
+
+\section*{Acknowledgements}
+I thank ChEMBL, the RCSB PDB and the Therapeutics Data Commons for public
+data. I also thank the developers of AutoDock Vina, OpenMM, OpenFF,
+MDAnalysis, mdtraj and RDKit for open-source software.
+
+\appendix
+\setcounter{table}{0}
+\renewcommand{\thetable}{A\arabic{table}}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{A\arabic{figure}}
+
+\section{The original single-trajectory case series}
+\label{app:single}
+
+Table~\ref{tab:single} lists the original one-trajectory-per-system
+MM/GBSA+IE estimates over 5--20~ns. We keep them here so the first
+observations are not lost and so the reader can see which numbers the
+replicate audit replaces. They are not independent replicates. They give no
+between-seed uncertainty and we do not use them for inference. Two features
+already argued against treating them as an affinity ranking. Entrectinib was
+almost the same as the single cross-docked GSK625/4DRE run. The weak ligand
+566 scored below the decoy.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Original single-trajectory MM/GBSA+IE estimates over 5--20~ns.
+Values are in kcal~mol$^{-1}$ and are descriptive only.}
+\label{tab:single}
+\begin{tabular}{lccccc}
+\toprule
+System & Role & $n$ & $\Delta G_{\rm MM/GBSA}$ & IE & $\Delta G_{\rm eff}$ \\
+\midrule
+Entrectinib/4DRE s42 & boundary case, original long run & 76 & $-50.40$ & 6.92 & $-43.48$ \\
+Entrectinib/4DTI & sensitivity receptor & 76 & $-45.31$ & 10.80 & $-34.52$ \\
+Prednisolone tebutate/4DTI & boundary entry, lower confidence & 75 & $-36.28$ & 8.06 & $-28.22$ \\
+GSK625/4DRE & same-receptor control, cross-docked & 74 & $-55.22$ & 12.27 & $-42.95$ \\
+GSK625/5JFO & native orthogonal control & 74 & $-44.82$ & 11.69 & $-33.13$ \\
+Decoy/4DRE s42 & decoy, original run & 75 & $-26.37$ & 8.65 & $-17.73$ \\
+Metformin/4DRE & trivial negative control & 75 & $-14.11$ & 5.78 & $-8.33$ \\
+566/4DRE & weak co-crystal ligand & 75 & $-35.81$ & 22.72 & $-13.09$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Within the original dense window, entrectinib/4DTI was about
+9.00~\kcalmol{} less favourable than entrectinib/4DRE. Entrectinib/4DRE also
+differed from the cross-docked GSK625 control by only 0.53~\kcalmol{}. A
+receptor change moved the number much more than that within-band difference.
+This was another reason not to read the original ordering as resolved. We
+have only seed 42 for 4DTI, GSK625, metformin and 566. We did not estimate
+between-seed spread for them.
+
+\section{Exploratory pose associations}
+\label{app:pose}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig8_pose_energy_exploratory.pdf}
+\caption{Exploratory pose diagnostics for the seven replicate trajectories,
+five entrectinib and two decoy. (a) Final $\Delta G_{\mathrm{eff}}$ against
+mean ligand RMSD in the last 2~ns. Across the mixed ligands, larger
+rearrangement went with a more negative estimate (Spearman $\rho=-0.79$,
+$p=0.036$, $n=7$). (b) Final estimate against mean all-atom key contacts per
+frame. Contacts separate the two ligand classes but do not track energy
+within entrectinib replicates ($n=5$, $\rho=-0.30$, $p=0.624$). Both
+associations are post hoc, small and do not establish cause.}
+\label{fig:pose}
+\end{figure}
+
+We include these plots so the diagnostic record is complete. A high RMSD
+from the docked start can mean useful rearrangement. It can also mean the
+ligand left a low-population region. RMSD alone is not a convergence score.
+The mixed-ligand correlation rests on seven points. It should not be read as
+a mechanism. The block comparison in the Results is more useful. Seed 47
+kept its contacts and RMSD while IE moved. Seed 44 changed energy without a
+matching change in the five monitored contacts.
+
+\section{Score of revefenacin under this protocol}
+\label{app:prior}
+
+With the original seed-42 scores, revefenacin scored $-7.62$~\kcalmol{}
+against 4DRE and $-8.63$ against 4DTI. It did not enter the top band. This
+number does not test whether revefenacin is active. It does not overturn the
+different protocol of \citet{ODHAR_2024}. It shows that the hit list depends
+on receptor state, ligand preparation, scoring and selection rules.
+
+\section{The original fixed-threshold candidate list}
+\label{app:candidates}
+Table~\ref{tab:top29-audit} lists the 29 molecules from the original top and
+middle bands for audit. None was a stable top-band member. The list should
+not be read as a set of validated binders.
+
+\input{top29_audit_table.tex}
+
+\bibliographystyle{unsrtnat}
+\sloppy
+\bibliography{refs}
+\fussy
+
+\end{document}

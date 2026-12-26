@@ -1,7 +1,16 @@
 # Derived data map
 
-All files are CSV. They are sufficient to regenerate the main figures and the
-reported summary values; raw trajectories are not included.
+Files at the top level are CSV. They support the original docking, calibration and single-trajectory summaries. The two audit subdirectories add the reproducibility data introduced with preprint version 2. Raw trajectories are not included.
+
+## Reproducibility audit data
+
+`calibration_robustness/` contains the derived results of 1,000 random 80/20 decoy splits. `split_metrics.csv` stores one row per split. `approved_stability.csv` stores top-band and middle-band inclusion frequencies for 2,142 approved molecules. `threshold_sensitivity.csv`, `threshold_jaccard.csv` and `baseline_comparison.csv` support the cutoff and raw-score comparisons. `summary.json` gives the main medians and intervals. `SUMMARY.md` and `INTERPRETATION.md` describe the design and the negative result. The small `figures/` folder contains the original audit plots.
+
+`md_diagnostics/` contains the derived independent-seed MD audit. `energy_seed_summary.csv` gives one row per trajectory with final MM/GBSA, IE and effective estimates, drift diagnostics, autocorrelation times, effective sample sizes and within-run bootstrap errors. `energy_block_means.csv` holds the five consecutive block means. `energy_running_estimates.csv` holds every prefix estimate. `pose_seed_summary.csv` and `pose_trajectory_timeseries.csv` hold RMSD and contact diagnostics. `energy_pose_block_merged.csv` and `energy_pose_merged.csv` combine pose and energy at block and seed level. `seed42_*` files contain the extended sparse-window check. `diagnostics_summary.json` collects the group summaries. The full scientific report is in `../docs/md_convergence_diagnostics_report.md`.
+
+`md_diagnostics/per_frame_terms/` holds the archived per-frame MM/GBSA and nonbonded-energy term tables used as the inputs to the energy audit. There are nine dense tables over 5–20 ns and one sparse table for seed 42 extending to 102 ns. `SOURCE_MANIFEST.csv` maps each packaged filename to its original workstation path and SHA-256 hash. These small tables make the energy summaries and figures auditable without distributing the large trajectories.
+
+The original top-level `mmgbsa_summary*.csv` files describe the first one-trajectory-per-system case series. They are retained for history. The independent-seed audit supersedes their use for inference. In the all-atom contact files, hydrogens are included. Earlier intermediate captions that described those counts as heavy-atom-only were wrong.
 
 ## Docking and calibration
 

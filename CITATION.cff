@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this repository, please cite the manuscript below."
-title: "Calibrated computational triage of approved drugs against Mycobacterium tuberculosis InhA: docking, dynamics, and the limits of binding inference"
+title: "Docking enrichment without reproducible candidates. An audit of calibrated virtual screening and MM/GBSA for Mycobacterium tuberculosis InhA"
 authors:
   - family-names: Qiu
     given-names: Zichun
@@ -15,6 +15,7 @@ keywords:
   - molecular docking
   - molecular dynamics
   - MM/GBSA
+  - reproducibility
 identifiers:
   - type: url
     value: "https://github.com/qqiumax/ZichunQiu_InhA_project"

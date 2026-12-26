@@ -6,7 +6,7 @@
 - RDKit 2026.09.1
 - meeko 0.8.0
 - Open Babel 3.1.0
-- numpy, pandas, scipy, matplotlib (versions recorded in the project environment)
+- numpy, pandas, scipy, matplotlib and scikit-learn (versions recorded in the project environment)
 - AutoDock Vina 1.2.7 (external executable)
 
 ## MD / MM-GBSA environment
@@ -35,6 +35,7 @@ mdtraj==1.11.2
 MDAnalysis==2.11.0
 openmm==8.6.1
 openmmforcefields==0.15.1
+scikit-learn
 ```
 
 OpenFF Sage 2.2.0, ParmEd, and the Open Babel executable are installed

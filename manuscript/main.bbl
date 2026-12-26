@@ -1,0 +1,171 @@
+\begin{thebibliography}{17}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Banerjee et~al.(1994)Banerjee, Dubnau, Quemard, Balasubramanian, Um,
+  Wilson, Collins, de~Lisle, and Jacobs]{Banerjee_1994}
+Asesh Banerjee, Eugenie Dubnau, Annaik Quemard, V.~Balasubramanian, Kyung~Sun
+  Um, Theresa Wilson, Des Collins, Geoffrey de~Lisle, and William~R. Jacobs.
+\newblock {inhA}, a gene encoding a target for isoniazid and ethionamide in
+  {Mycobacterium tuberculosis}.
+\newblock \emph{Science}, 263\penalty0 (5144):\penalty0 227--230, 1994.
+\newblock \doi{10.1126/science.8284673}.
+
+\bibitem[Vilch{\`e}ze and Jacobs(2019)]{Vilcheze_2019}
+Catherine Vilch{\`e}ze and William~R. Jacobs.
+\newblock The isoniazid paradigm of killing, resistance, and persistence in
+  {Mycobacterium tuberculosis}.
+\newblock \emph{Journal of Molecular Biology}, 431\penalty0 (18):\penalty0
+  3450--3461, 2019.
+\newblock \doi{10.1016/j.jmb.2019.02.016}.
+
+\bibitem[Gulten and Sacchettini(2016)]{Gulten_2016}
+G.~Gulten and J.~C. Sacchettini.
+\newblock Structure of the {M}. tuberculosis enoyl-reductase {InhA} in complex
+  with {GSK625}, 2016.
+\newblock PDB entry 5JFO.
+
+\bibitem[Mart{\'i}nez-Hoyos et~al.(2016)Mart{\'i}nez-Hoyos, Perez-Herran,
+  Gulten, Encinas, {\'A}lvarez-G{\'o}mez, Alvarez, Ferrer-Bazaga,
+  Garc{\'i}a-P{\'e}rez, Ortega, Angulo-Barturen, Rullas-Trincado, Blanco~Ruano,
+  Torres, Casta{\~n}eda, Huss, Fern{\'a}ndez~Men{\'e}ndez, Gonz{\'a}lez~del
+  Valle, Ballell, Barros, Modha, Dhar, Signorino-Gelo, McKinney,
+  Garc{\'i}a-Bustos, Lavandera, Sacchettini, Jimenez, Mart{\'i}n-Casabona,
+  Castro-Pichel, and Mendoza-Losana]{MartinezHoyos_2016}
+Mar{\'i}a Mart{\'i}nez-Hoyos, Esther Perez-Herran, Gulcin Gulten, Lourdes
+  Encinas, Daniel {\'A}lvarez-G{\'o}mez, Emilio Alvarez, Santiago
+  Ferrer-Bazaga, Adolfo Garc{\'i}a-P{\'e}rez, F{\'a}tima Ortega, I{\~n}igo
+  Angulo-Barturen, Joaquin Rullas-Trincado, Delia Blanco~Ruano, Pedro Torres,
+  Pablo Casta{\~n}eda, Sophie Huss, Raquel Fern{\'a}ndez~Men{\'e}ndez, Silvia
+  Gonz{\'a}lez~del Valle, Lluis Ballell, David Barros, Sundip Modha, Neeraj
+  Dhar, Fran{\c c}ois Signorino-Gelo, John~D. McKinney, Jose~Francisco
+  Garc{\'i}a-Bustos, Jose~Luis Lavandera, James~C. Sacchettini, M.~Soledad
+  Jimenez, Nuria Mart{\'i}n-Casabona, Julia Castro-Pichel, and Alfonso
+  Mendoza-Losana.
+\newblock Antitubercular drugs for an old target: {GSK693} as a promising
+  {InhA} direct inhibitor.
+\newblock \emph{EBioMedicine}, 8:\penalty0 291--301, 2016.
+\newblock \doi{10.1016/j.ebiom.2016.05.006}.
+
+\bibitem[McNeil et~al.(2017)McNeil, Dennison, Shelton, Flint, Korkegian, and
+  Parish]{McNeil_2017}
+Matthew~B. McNeil, Devon Dennison, Catherine Shelton, Lindsay Flint, Aaron
+  Korkegian, and Tanya Parish.
+\newblock Mechanisms of resistance against {NITD-916}, a direct inhibitor of
+  {Mycobacterium tuberculosis} {InhA}.
+\newblock \emph{Tuberculosis}, 107:\penalty0 133--136, 2017.
+\newblock \doi{10.1016/j.tube.2017.09.003}.
+
+\bibitem[Rizet et~al.(2025)Rizet, Maveyraud, Rengel, Guillet, Publicola,
+  Rodriguez, Lherbet, and Mourey]{Rizet_2025}
+Julien Rizet, Laurent Maveyraud, David Rengel, Val{\'e}rie Guillet, Gabriel
+  Publicola, Fr{\'e}d{\'e}ric Rodriguez, Christian Lherbet, and Lionel Mourey.
+\newblock Is mycobacterial {InhA} a suitable target for rational drug design?
+\newblock \emph{ChemMedChem}, 20\penalty0 (13), 2025.
+\newblock \doi{10.1002/cmdc.202500079}.
+
+\bibitem[Pushpakom et~al.(2019)Pushpakom, Iorio, Eyers, Escott, Hopper, Wells,
+  Doig, Guilliams, Latimer, McNamee, Norris, Sanseau, Cavalla, and
+  Pirmohamed]{Pushpakom_2018}
+Sudeep Pushpakom, Francesco Iorio, Patrick~A. Eyers, K.~Jane Escott, Shirley
+  Hopper, Andrew Wells, Andrew Doig, Tim Guilliams, Joanna Latimer, Christine
+  McNamee, Alan Norris, Philippe Sanseau, David Cavalla, and Munir Pirmohamed.
+\newblock Drug repurposing: progress, challenges and recommendations.
+\newblock \emph{Nature Reviews Drug Discovery}, 18\penalty0 (1):\penalty0
+  41--58, 2019.
+\newblock \doi{10.1038/nrd.2018.168}.
+
+\bibitem[Xia et~al.(2015)Xia, Tilahun, Reid, Zhang, and Wang]{Xia_2015}
+Jie Xia, Ermias~Lemma Tilahun, Terry-Elinor Reid, Liangren Zhang, and
+  Xiang~Simon Wang.
+\newblock Benchmarking methods and data sets for ligand enrichment assessment
+  in virtual screening.
+\newblock \emph{Methods}, 71:\penalty0 146--157, 2015.
+\newblock \doi{10.1016/j.ymeth.2014.11.015}.
+
+\bibitem[Stein et~al.(2021)Stein, Yang, Balius, O'Meara, Lyu, Young, Tang,
+  Shoichet, and Irwin]{Stein_2021}
+Reed~M. Stein, Ying Yang, Trent~E. Balius, Matt~J. O'Meara, Jiankun Lyu,
+  Jennifer Young, Khanh Tang, Brian~K. Shoichet, and John~J. Irwin.
+\newblock Property-unmatched decoys in docking benchmarks.
+\newblock \emph{Journal of Chemical Information and Modeling}, 61\penalty0
+  (2):\penalty0 699--714, 2021.
+\newblock \doi{10.1021/acs.jcim.0c00598}.
+
+\bibitem[Genheden and Ryde(2015)]{Genheden_2015}
+Samuel Genheden and Ulf Ryde.
+\newblock The {MM/PBSA} and {MM/GBSA} methods to estimate ligand-binding
+  affinities.
+\newblock \emph{Expert Opinion on Drug Discovery}, 10\penalty0 (5):\penalty0
+  449--461, 2015.
+\newblock \doi{10.1517/17460441.2015.1032936}.
+
+\bibitem[Wan et~al.(2020)Wan, Bhati, Zasada, and Coveney]{Wan_2020}
+Shunzhou Wan, Agastya~P. Bhati, Stefan~J. Zasada, and Peter~V. Coveney.
+\newblock Rapid, accurate, precise and reproducible ligand--protein binding
+  free energy prediction.
+\newblock \emph{Interface Focus}, 10\penalty0 (6):\penalty0 20200007, 2020.
+\newblock \doi{10.1098/rsfs.2020.0007}.
+
+\bibitem[Verma et~al.(2019)Verma, Boshoff, Arora, Bairy, Tiwari, Varadaraj, and
+  Shenoy]{Verma_2019}
+Ruchi Verma, Helena I.~M. Boshoff, Kriti Arora, Indira Bairy, Mradul Tiwari,
+  Bhat~G. Varadaraj, and G.~Gautham Shenoy.
+\newblock Synthesis, evaluation, molecular docking, and molecular dynamics
+  studies of novel {N}-(4-[pyridin-2-yloxy]benzyl)arylamine derivatives as
+  potential antitubercular agents.
+\newblock \emph{Drug Development Research}, 81\penalty0 (3):\penalty0 315--328,
+  2019.
+\newblock \doi{10.1002/ddr.21623}.
+
+\bibitem[Kouassi et~al.(2015)Kouassi, Kone, Keita, Esmel, Megnassan, N'Guessan,
+  Frecer, and Miertus]{Kouassi_2015}
+Affiba Kouassi, Mawa Kone, Melalie Keita, Akori Esmel, Eugene Megnassan, Yao
+  N'Guessan, Vladimir Frecer, and Stanislav Miertus.
+\newblock Computer-aided design of orally bioavailable pyrrolidine carboxamide
+  inhibitors of enoyl-acyl carrier protein reductase of {Mycobacterium
+  tuberculosis} with favorable pharmacokinetic profiles.
+\newblock \emph{International Journal of Molecular Sciences}, 16\penalty0
+  (12):\penalty0 29744--29771, 2015.
+\newblock \doi{10.3390/ijms161226196}.
+
+\bibitem[Trott and Olson(2010)]{Trott_2009}
+Oleg Trott and Arthur~J. Olson.
+\newblock {AutoDock Vina}: improving the speed and accuracy of docking with a
+  new scoring function, efficient optimization, and multithreading.
+\newblock \emph{Journal of Computational Chemistry}, 31\penalty0 (2):\penalty0
+  455--461, 2010.
+\newblock \doi{10.1002/jcc.21334}.
+
+\bibitem[Odhar et~al.(2024)Odhar, Hashim, Ahjel, and Humadi]{ODHAR_2024}
+Hasanain~Abdulhameed Odhar, Ahmed~Fadhil Hashim, Salam~Waheed Ahjel, and
+  Suhad~Sami Humadi.
+\newblock Virtual screening of fda-approved drugs by molecular docking and
+  dynamics simulation to recognize potential inhibitors against {Mycobacterium
+  tuberculosis} enoyl-acyl carrier protein reductase enzyme.
+\newblock \emph{International Journal of Applied Pharmaceutics}, pages
+  261--266, 2024.
+\newblock \doi{10.22159/ijap.2024v16i1.49471}.
+
+\bibitem[{\v S}tular et~al.(2016){\v S}tular, Le{\v s}nik, Ro{\v z}man, Schink,
+  Zdouc, Ghysels, Liu, Aldrich, Haupt, Salentin, Daminelli, Schroeder, Langer,
+  Gobec, Jane{\v z}i{\v c}, and Konc]{Stular_2016}
+Tanja {\v S}tular, Samo Le{\v s}nik, Kaja Ro{\v z}man, Julia Schink, Mitja
+  Zdouc, An~Ghysels, Feng Liu, Courtney~C. Aldrich, V.~Joachim Haupt, Sebastian
+  Salentin, Simone Daminelli, Michael Schroeder, Thierry Langer, Stanislav
+  Gobec, Du{\v s}anka Jane{\v z}i{\v c}, and Janez Konc.
+\newblock Discovery of {Mycobacterium tuberculosis} {InhA} inhibitors by
+  binding sites comparison and ligands prediction.
+\newblock \emph{Journal of Medicinal Chemistry}, 59\penalty0 (24):\penalty0
+  11069--11078, 2016.
+\newblock \doi{10.1021/acs.jmedchem.6b01277}.
+
+\bibitem[{RDKit contributors}(2026)]{RDKit_2026}
+{RDKit contributors}.
+\newblock {RDKit}, open-source cheminformatics, 2026.
+\newblock Version 2026.09.1. \url{https://www.rdkit.org}.
+
+\end{thebibliography}
